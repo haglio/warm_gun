@@ -7,20 +7,14 @@ public enum VideoType: String, Codable, CaseIterable, Sendable {
     case fullLength = "full_length"
 
     public static let clips: Set<VideoType> = [.short, .excerpt]
+    public static let lengths: Set<VideoType> = [.short, .excerpt, .fullLength]
 
-    public static func classify(_ video: Video, shortsMaxSeconds: Double,
-                                recorded: String? = nil,
-                                measuredSeconds: Double? = nil,
+    public static func classify(_ video: Video, recorded: String? = nil,
                                 overlay: ContentOverlay = .empty) -> VideoType {
         if let recorded, let type = VideoType(named: recorded) { return type }
         if let lane = overlay.lane(for: video.path) { return lane.type }
         if video.source.localizedCaseInsensitiveContains("genau") { return .genauFlick }
-        if video.source == "non_AI" { return .fullLength }
-        if let seconds = measuredSeconds ?? video.duration {
-            return seconds <= shortsMaxSeconds ? .short : .fullLength
-        }
-        let estimated = Double(video.size) / estimatedBytesPerSecond
-        return estimated <= shortsMaxSeconds ? .short : .fullLength
+        return .fullLength
     }
 
     static let retiredNames: [String: VideoType] = [
@@ -31,26 +25,28 @@ public enum VideoType: String, Codable, CaseIterable, Sendable {
         guard let type = VideoType(rawValue: name) ?? Self.retiredNames[name] else { return nil }
         self = type
     }
-
-    private static let estimatedBytesPerSecond = 500_000.0
 }
 
 public struct Filters: Codable, Equatable, Sendable {
     public var shape: VideoShape
+    public var flicks: Bool
+    public var ai: Bool
+    public var nonAI: Bool
     public var favoritesOnly: Bool
     public var types: Set<VideoType>
-    public var shortsMaxSeconds: Double
     public var latest: Bool
     public var disabledActions: Set<String>
     public var maxBytes: Int64
 
-    public init(shape: VideoShape = .portrait, favoritesOnly: Bool = false,
-                types: Set<VideoType> = Set(VideoType.allCases), shortsMaxSeconds: Double = 10,
+    public init(shape: VideoShape = .portrait, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
+                types: Set<VideoType> = VideoType.lengths,
                 latest: Bool = false, disabledActions: Set<String> = [], maxBytes: Int64 = 25_000_000) {
         self.shape = shape
+        self.flicks = flicks
+        self.ai = ai
+        self.nonAI = nonAI
         self.favoritesOnly = favoritesOnly
         self.types = types
-        self.shortsMaxSeconds = shortsMaxSeconds
         self.latest = latest
         self.disabledActions = disabledActions
         self.maxBytes = maxBytes
@@ -58,7 +54,7 @@ public struct Filters: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case shape = "orientation"
-        case favoritesOnly, types, shortsOnly, shortsMaxSeconds, latest, maxBytes
+        case flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
         case disabledActions = "disabledActs"
     }
 
@@ -66,6 +62,8 @@ public struct Filters: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Filters()
         shape = try c.decodeIfPresent(VideoShape.self, forKey: .shape) ?? defaults.shape
+        ai = try c.decodeIfPresent(Bool.self, forKey: .ai) ?? defaults.ai
+        nonAI = try c.decodeIfPresent(Bool.self, forKey: .nonAI) ?? defaults.nonAI
         favoritesOnly = try c.decodeIfPresent(Bool.self, forKey: .favoritesOnly) ?? defaults.favoritesOnly
         if let saved = try c.decodeIfPresent([String].self, forKey: .types) {
             types = Set(saved.compactMap(VideoType.init(named:)))
@@ -74,7 +72,9 @@ public struct Filters: Codable, Equatable, Sendable {
         } else {
             types = defaults.types
         }
-        shortsMaxSeconds = try c.decodeIfPresent(Double.self, forKey: .shortsMaxSeconds) ?? defaults.shortsMaxSeconds
+        flicks = try c.decodeIfPresent(Bool.self, forKey: .flicks) ?? (types == [.genauFlick])
+        types.remove(.genauFlick)
+        if types.isEmpty && flicks { types = defaults.types }
         latest = try c.decodeIfPresent(Bool.self, forKey: .latest) ?? defaults.latest
         disabledActions = try c.decodeIfPresent(Set<String>.self, forKey: .disabledActions) ?? []
         maxBytes = try c.decodeIfPresent(Int64.self, forKey: .maxBytes) ?? defaults.maxBytes
@@ -83,9 +83,11 @@ public struct Filters: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(shape, forKey: .shape)
+        try c.encode(flicks, forKey: .flicks)
+        try c.encode(ai, forKey: .ai)
+        try c.encode(nonAI, forKey: .nonAI)
         try c.encode(favoritesOnly, forKey: .favoritesOnly)
         try c.encode(types, forKey: .types)
-        try c.encode(shortsMaxSeconds, forKey: .shortsMaxSeconds)
         try c.encode(latest, forKey: .latest)
         try c.encode(disabledActions, forKey: .disabledActions)
         try c.encode(maxBytes, forKey: .maxBytes)
@@ -107,14 +109,13 @@ public struct Filters: Codable, Equatable, Sendable {
 public enum PlaylistBuilder {
     public static func build(catalog: Catalog, options: Filters, favoriteKeys: Set<String>,
                              trash: Set<String>, weights: WatchWeights,
-                             measuredSeconds: [String: Double] = [:],
                              overlay: ContentOverlay = .empty,
                              labels: [String: [String]] = [:],
                              recordedTypes: [String: String] = [:],
                              rng: inout some RandomNumberGenerator) -> [String] {
         let videos = catalog.videos.filter {
             survivesFilters($0, options, favoriteKeys, trash, recordedTypes[$0.path],
-                            measuredSeconds[$0.path], overlay, labels[$0.path] ?? [])
+                            overlay, labels[$0.path] ?? [])
         }
         if options.latest {
             return videos
@@ -128,10 +129,8 @@ public enum PlaylistBuilder {
     }
 
     public static func playsInShape(_ video: Video, options: Filters, recorded: String? = nil,
-                                          measuredSeconds: Double? = nil,
                                           overlay: ContentOverlay = .empty) -> Bool {
-        let type = VideoType.classify(video, shortsMaxSeconds: options.shortsMaxSeconds,
-                                     recorded: recorded, measuredSeconds: measuredSeconds, overlay: overlay)
+        let type = VideoType.classify(video, recorded: recorded, overlay: overlay)
         return fitsShape(video, type, options, overlay)
     }
 
@@ -142,18 +141,20 @@ public enum PlaylistBuilder {
 
     private static func survivesFilters(_ video: Video, _ options: Filters,
                                         _ favoriteKeys: Set<String>, _ trash: Set<String>,
-                                        _ recorded: String?, _ measured: Double?,
+                                        _ recorded: String?,
                                         _ overlay: ContentOverlay, _ labels: [String]) -> Bool {
-        let type = VideoType.classify(video, shortsMaxSeconds: options.shortsMaxSeconds,
-                                     recorded: recorded, measuredSeconds: measured, overlay: overlay)
+        let type = VideoType.classify(video, recorded: recorded, overlay: overlay)
         let gated = video.path.hasPrefix("1_sorted/")
         if labels.contains(where: options.disabledActions.contains) {
             return false
         }
-        return fitsShape(video, type, options, overlay)
+        let ai = LibraryPaths.isAI(video.path)
+        return (type == .genauFlick) == options.flicks
+            && (ai ? options.ai : options.nonAI)
+            && fitsShape(video, type, options, overlay)
             && !trash.contains(video.path)
             && (!gated || video.size <= options.maxBytes)
             && (!options.favoritesOnly || LibraryPaths.favoriteKey(forVideo: video.path).map(favoriteKeys.contains) == true)
-            && options.types.contains(type)
+            && (options.flicks || ai || options.types.contains(type))
     }
 }

@@ -131,16 +131,38 @@ private struct ControlsOverlay: View {
         ZStack {
             pinned(.topLeading) {
                 cluster {
-                    wordButton("Genau", on: typesBinding([.genauFlick]))
-                    wordButton("Clips", on: typesBinding(VideoType.clips))
-                    wordButton("Full", on: typesBinding([.fullLength]))
+                    capsuleButton("Videos", selected: !filters.flicks) { update { $0.flicks = false } }
+                    capsuleButton(model.overlay.flickWords.many.capitalized, selected: filters.flicks) { update { $0.flicks = true } }
+                    wordButton("AI", on: filterBinding(\.ai))
+                    wordButton("Non-AI", on: filterBinding(\.nonAI))
+                    if !filters.flicks && filters.nonAI {
+                        wordButton("Clips", on: typesBinding(VideoType.clips))
+                        wordButton("Full", on: typesBinding([.fullLength]))
+                    }
                 }
             }
             pinned(.topTrailing) {
-                cluster {
-                    wordButton("Shuffle", on: orderBinding(latest: false))
-                    wordButton("Latest", on: orderBinding(latest: true))
-                    wordButton("Favorites", on: favoritesBinding())
+                if landscape {
+                    Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                        GridRow {
+                            wordButton("Shuffle", on: orderBinding(latest: false))
+                            wordButton("Latest", on: orderBinding(latest: true))
+                        }
+                        if Platform.showsShapeButtons {
+                            GridRow { shapeButtons }
+                        }
+                        GridRow {
+                            Color.clear.frame(width: 0, height: 0)
+                            wordButton("Favorites", on: filterBinding(\.favoritesOnly))
+                        }
+                    }
+                } else {
+                    VStack(alignment: .trailing, spacing: 6) {
+                        wordButton("Shuffle", on: orderBinding(latest: false))
+                        wordButton("Latest", on: orderBinding(latest: true))
+                        if Platform.showsShapeButtons { shapeButtons }
+                        wordButton("Favorites", on: filterBinding(\.favoritesOnly))
+                    }
                 }
             }
             pinned(.bottomLeading) {
@@ -278,29 +300,31 @@ private struct ControlsOverlay: View {
 
     private func typesBinding(_ types: Set<VideoType>) -> Binding<Bool> {
         Binding(get: { model.settings.filters.includes(types) },
-                set: { value in
-                    var filters = model.settings.filters
-                    filters.setIncluded(types, value)
-                    model.update(filters: filters)
-                })
+                set: { value in update { $0.setIncluded(types, value) } })
     }
 
-    private func favoritesBinding() -> Binding<Bool> {
-        Binding(get: { model.settings.filters.favoritesOnly },
-                set: { value in
-                    var filters = model.settings.filters
-                    filters.favoritesOnly = value
-                    model.update(filters: filters)
-                })
+    private var filters: Filters { model.settings.filters }
+
+    private func update(_ change: (inout Filters) -> Void) {
+        var filters = model.settings.filters
+        change(&filters)
+        model.update(filters: filters)
+    }
+
+    private func filterBinding(_ key: WritableKeyPath<Filters, Bool>) -> Binding<Bool> {
+        Binding(get: { model.settings.filters[keyPath: key] },
+                set: { value in update { $0[keyPath: key] = value } })
+    }
+
+    @ViewBuilder
+    private var shapeButtons: some View {
+        capsuleButton("Portrait", selected: filters.shape == .portrait) { model.pickShape(.portrait) }
+        capsuleButton("Landscape", selected: filters.shape == .landscape) { model.pickShape(.landscape) }
     }
 
     private func orderBinding(latest: Bool) -> Binding<Bool> {
         Binding(get: { model.settings.filters.latest == latest },
-                set: { _ in
-                    var filters = model.settings.filters
-                    filters.latest = latest
-                    model.update(filters: filters)
-                })
+                set: { _ in update { $0.latest = latest } })
     }
 }
 

@@ -104,18 +104,22 @@ not alone.
   trash above, lock below, and the controls in the center. Two taps in the
   center pause and play.
 - **The controls appear over the picture** at a center tap, or when a
-  pointer moves, and go six seconds after the last touch. The type buttons
-  Genau, Clips and Full sit top left (Clips takes the shorts and the carved
-  scenes in and out together); Shuffle, Latest and Favorites top right; the Loop
+  pointer moves, and go six seconds after the last touch. Top left, Videos
+  and Genau's flicks are one choice, never both, as Kino and Genau are in Fun
+  Time; under them AI and Non-AI take either kind in and out; and only for
+  non-AI videos Clips and Full follow, since every AI video is short and its
+  length sorts nothing. The flicks' button wears the overlay's
+  `genau_flick_words`, the family's word for them. Shuffle, Latest and
+  Favorites sit top right, Favorites against the right edge; the Loop
   control lower left; the action buttons lower right; the four gestures as
   buttons at the edges where their zones are; pause in the center, with the
   video's file name under it. The login screen appears by itself when a
   login is needed, so the controls have no settings door.
 - **The shape follows the screen.** The phone's library turns with
-  the phone; a laptop's screen never turns, so there the P and L keys pick
-  the portrait or the landscape library. A pair of buttons on the controls
-  came first and read as one more filter, so it went. A Genau flick plays
-  either way up.
+  the phone; a laptop's screen never turns, so there Portrait and Landscape
+  buttons between Latest and Favorites, and the P and L keys, pick the
+  portrait or the landscape library. The phone shows no such buttons, since
+  its next turn would undo them. A Genau flick plays either way up.
 
 ## Fidelity to the desktop satellite
 

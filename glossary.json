@@ -46,7 +46,7 @@
       "his_word": "Clips",
       "code_word": "clips",
       "id": "clips_button",
-      "thing": "the button that takes the short videos and the carved scenes in and out, beside Genau and Full",
+      "thing": "the button that takes the non-AI short videos and carved scenes in and out, beside Full, shown only while Videos and Non-AI are on",
       "code_today": [
         "clips"
       ],
@@ -55,12 +55,41 @@
     },
     {
       "screen": [
+        "Videos"
+      ],
+      "his_word": "videos (2026-11-30)",
+      "code_word": "flicks",
+      "id": "flicks_button",
+      "thing": "the two buttons at the top left that choose between playing videos and playing Genau's videos, one at a time; the second one's word comes from the overlay, as the flick row says",
+      "code_today": [
+        "flicks"
+      ],
+      "status": "ruled",
+      "ruled": "2026-11-30, his words in place of Kino and Genau"
+    },
+    {
+      "screen": [
+        "AI",
+        "Non-AI"
+      ],
+      "his_word": "AI vs non-AI (2026-11-30)",
+      "code_word": "nonAI",
+      "id": "ai_buttons",
+      "thing": "the two buttons under the first row that take the AI and the non-AI videos in and out, Genau's included",
+      "code_today": [
+        "nonAI"
+      ],
+      "status": "ruled",
+      "ruled": "2026-11-30, his words"
+    },
+    {
+      "screen": [
         "Nothing matches these filters"
       ],
       "his_word": null,
       "code_word": "filters",
       "id": "filters",
-      "thing": "the buttons on the controls that narrow what plays: Genau, Clips, Full, Favorites, the action buttons",
+      "thing": "the buttons on the controls that narrow what plays: Videos, the button for Genau's videos, AI, Non-AI, Clips, Full, Favorites, the action buttons",
       "code_today": [
         "filters"
       ],
@@ -78,7 +107,7 @@
       "his_word": null,
       "code_word": "type",
       "id": "type",
-      "thing": "which of Genau, Clips or Full a video is, recorded in its metadata as video.type",
+      "thing": "whether a video is Genau's, a clip or a full video, recorded in its metadata as video.type",
       "code_today": [
         "type"
       ],
@@ -92,11 +121,15 @@
     },
     {
       "screen": [
-        "Genau",
+        "Videos",
+        "AI",
+        "Non-AI",
         "Clips",
         "Full",
         "Shuffle",
         "Latest",
+        "Portrait",
+        "Landscape",
         "Favorites",
         "All",
         "Action",

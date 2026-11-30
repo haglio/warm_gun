@@ -116,6 +116,10 @@ public enum LibraryPaths {
 
     public static let nonAIPrefix = "non_AI/"
 
+    public static func isAI(_ videoPath: String) -> Bool {
+        videoPath.hasPrefix("1_sorted/") || videoPath.hasPrefix(genauFlatPrefix + "AI/")
+    }
+
     public static func metadataRoot(forLibrary libraryPath: String) -> String? {
         replacingLastFolders(3, of: libraryPath, with: "metadata")
     }
