@@ -88,20 +88,6 @@ extension PlaylistTests {
 }
 
 extension PlaylistTests {
-    @Test func shortsKeepsVideosUpToTheBoundAndJudgesUnknownLengthBySize() {
-        var rng = PlaylistSeededRNG(seed: 5)
-        let catalog = Catalog(files: [
-            Self.file("1_sorted/alpha/portrait/video-one.mp4", seconds: 4.0),
-            Self.file("1_sorted/alpha/portrait/video-two.mp4", seconds: 10.0),
-            Self.file("1_sorted/alpha/portrait/video-three.mp4", seconds: 10.5),
-            Self.file("1_sorted/alpha/portrait/video-four.mp4", size: 20_000_000, seconds: nil),
-        ])
-
-        let playlist = PlaylistBuilder.build(catalog: catalog, options: Filters(types: [.short]),
-                                             favoriteKeys: [], trash: [], weights: WatchWeights(), rng: &rng)
-
-        #expect(playlist.sorted() == ["1_sorted/alpha/portrait/video-one.mp4", "1_sorted/alpha/portrait/video-two.mp4"])
-    }
 }
 
 extension PlaylistTests {
@@ -177,18 +163,19 @@ extension PlaylistTests {
             Self.file("1_sorted/gamma/portrait/video-six.mp4", seconds: 6.0),
         ])
         let favorites: Set<String> = ["video-one", "video-two", "video-three", "video-five", "video-six"]
-        var options = Filters(shape: .portrait, favoritesOnly: true, types: [.short])
+        var options = Filters(shape: .portrait, favoritesOnly: true)
 
         let strict = PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: favorites,
                                            trash: ["1_sorted/alpha/portrait/video-two.mp4"],
                                            weights: WatchWeights(), rng: &rng)
-        #expect(strict == ["1_sorted/gamma/portrait/video-six.mp4"])
+        #expect(strict.sorted() == ["1_sorted/gamma/portrait/video-five.mp4", "1_sorted/gamma/portrait/video-six.mp4"])
 
         options.favoritesOnly = false
         let relaxed = PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: favorites,
                                             trash: ["1_sorted/alpha/portrait/video-two.mp4"],
                                             weights: WatchWeights(), rng: &rng)
-        #expect(relaxed.sorted() == ["1_sorted/beta/portrait/video-four.mp4", "1_sorted/gamma/portrait/video-six.mp4"])
+        #expect(relaxed.sorted() == ["1_sorted/beta/portrait/video-four.mp4", "1_sorted/gamma/portrait/video-five.mp4",
+                                     "1_sorted/gamma/portrait/video-six.mp4"])
     }
 }
 
@@ -213,8 +200,8 @@ extension PlaylistTests {
 
 extension PlaylistTests {
     @Test func theFiltersSurviveAJSONRoundTrip() throws {
-        let options = Filters(shape: .landscape, favoritesOnly: true, types: [.short, .genauFlick],
-                                    shortsMaxSeconds: 8, latest: true, maxBytes: 12_000_000)
+        let options = Filters(shape: .landscape, flicks: true, ai: false, favoritesOnly: true, types: [.short], latest: true,
+                                    maxBytes: 12_000_000)
 
         let data = try JSONEncoder().encode(options)
 
@@ -228,13 +215,12 @@ extension PlaylistTests {
         let options = try JSONDecoder().decode(Filters.self, from: old)
         #expect(options.shape == .landscape)
         #expect(options.favoritesOnly)
-        #expect(options.shortsMaxSeconds == 10)
         #expect(options.maxBytes == 25_000_000)
     }
 }
 
 extension PlaylistTests {
-    @Test func theSizeCeilingAndShortsThresholdAreTheOptionsNotConstants() {
+    @Test func theSizeCeilingIsAnOptionNotAConstant() {
         var rng = PlaylistSeededRNG(seed: 9)
         let catalog = Catalog(files: [
             PlaylistTests.file("1_sorted/alpha/portrait/video-small.mp4", size: 5_000_000, seconds: 8),
@@ -246,95 +232,56 @@ extension PlaylistTests {
         #expect(PlaylistBuilder.build(catalog: catalog, options: sized, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng)
                 == ["1_sorted/alpha/portrait/video-small.mp4"])
-
-        var shorts = Filters()
-        shorts.types = [.short]
-        shorts.shortsMaxSeconds = 9
-        #expect(PlaylistBuilder.build(catalog: catalog, options: shorts, favoriteKeys: [],
-                                      trash: [], weights: WatchWeights(), rng: &rng)
-                == ["1_sorted/alpha/portrait/video-small.mp4"])
     }
 }
 
 extension PlaylistTests {
-    @Test func everyVideoFallsIntoExactlyOneType() {
+    @Test func aGenauSourceIsAFlickAndAVideoWithNothingRecordedIsFullWhateverItsLength() {
         let genau = PlaylistTests.file("1_sorted/alpha_genau/portrait/video-a.mp4", seconds: 4)
-        let short = PlaylistTests.file("1_sorted/alpha/portrait/video-b.mp4", seconds: 8)
-        let long = PlaylistTests.file("1_sorted/alpha/portrait/video-c.mp4", seconds: 40)
-        let unknown = PlaylistTests.file("1_sorted/alpha/portrait/video-d.mp4", size: 20_000_000, seconds: nil)
-        let videos = Catalog(files: [genau, short, long, unknown]).videos
-        #expect(VideoType.classify(videos[0], shortsMaxSeconds: 10) == .genauFlick)
-        #expect(VideoType.classify(videos[1], shortsMaxSeconds: 10) == .short)
-        #expect(VideoType.classify(videos[2], shortsMaxSeconds: 10) == .fullLength)
-        #expect(VideoType.classify(videos[3], shortsMaxSeconds: 10) == .fullLength)
+        let short = PlaylistTests.file("1_sorted/alpha/portrait/video-b.mp4", seconds: 4)
+        let videos = Catalog(files: [genau, short]).videos
+        #expect(VideoType.classify(videos[0]) == .genauFlick)
+        #expect(VideoType.classify(videos[1]) == .fullLength)
     }
 
     @Test func theTypeTheDesktopRecordedOutranksEveryGuessHere() {
         let long = Catalog(files: [Self.file("1_sorted/alpha/portrait/video-c.mp4", seconds: 40)]).videos[0]
         let inGenauLane = Catalog(files: [Self.file("1_sorted/alpha_genau/portrait/video-a.mp4", seconds: 4)]).videos[0]
 
-        #expect(VideoType.classify(long, shortsMaxSeconds: 10, recorded: "short") == .short)
-        #expect(VideoType.classify(long, shortsMaxSeconds: 10, recorded: "excerpt") == .excerpt)
-        #expect(VideoType.classify(inGenauLane, shortsMaxSeconds: 10, recorded: "full_length") == .fullLength)
-        #expect(VideoType.classify(long, shortsMaxSeconds: 10, recorded: "medium_length") == .fullLength)
+        #expect(VideoType.classify(long, recorded: "short") == .short)
+        #expect(VideoType.classify(long, recorded: "excerpt") == .excerpt)
+        #expect(VideoType.classify(inGenauLane, recorded: "full_length") == .fullLength)
+        #expect(VideoType.classify(long, recorded: "medium_length") == .fullLength)
     }
 
     @Test func theTypeButtonsNarrowTheRecordedTypesToo() {
         var rng = PlaylistSeededRNG(seed: 31)
         let catalog = Catalog(files: [
-            PlaylistTests.file("1_sorted/alpha/portrait/video-a.mp4", seconds: 40),
-            PlaylistTests.file("1_sorted/alpha/portrait/video-b.mp4", seconds: 40),
+            Self.nonAI("non_AI/alpha/scene-a.mp4"),
+            Self.nonAI("non_AI/alpha/scene-b.mp4"),
         ])
-        var options = Filters()
+        var options = Filters(shape: .landscape)
         options.types = [.excerpt]
 
         let built = PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                           trash: [], weights: WatchWeights(),
-                                          recordedTypes: ["1_sorted/alpha/portrait/video-a.mp4": "excerpt"],
+                                          recordedTypes: ["non_AI/alpha/scene-a.mp4": "excerpt"],
                                           rng: &rng)
 
-        #expect(built == ["1_sorted/alpha/portrait/video-a.mp4"])
+        #expect(built == ["non_AI/alpha/scene-a.mp4"])
     }
 
-    @Test func theTypeButtonsNarrowTheBuild() {
-        var rng = PlaylistSeededRNG(seed: 5)
-        let catalog = Catalog(files: [
-            PlaylistTests.file("1_sorted/alpha_genau/portrait/video-a.mp4", seconds: 4),
-            PlaylistTests.file("1_sorted/alpha/portrait/video-b.mp4", seconds: 8),
-            PlaylistTests.file("1_sorted/alpha/portrait/video-c.mp4", seconds: 40),
-        ])
-        var options = Filters()
-        options.types = [.short]
-        #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
-                                      trash: [], weights: WatchWeights(), rng: &rng)
-                == ["1_sorted/alpha/portrait/video-b.mp4"])
-        options.types = [.genauFlick, .fullLength]
-        let both = PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
-                                         trash: [], weights: WatchWeights(), rng: &rng)
-        #expect(Set(both) == ["1_sorted/alpha_genau/portrait/video-a.mp4",
-                              "1_sorted/alpha/portrait/video-c.mp4"])
-    }
 
     @Test func aPersistedShortsOnlyFiltersMigrateToTheTypes() throws {
         let old = Data(#"{"orientation":"portrait","shortsOnly":true}"#.utf8)
         #expect(try JSONDecoder().decode(Filters.self, from: old).types == [.short])
         let plain = Data(#"{"orientation":"portrait"}"#.utf8)
-        #expect(try JSONDecoder().decode(Filters.self, from: plain).types == Set(VideoType.allCases))
+        #expect(try JSONDecoder().decode(Filters.self, from: plain).types == VideoType.lengths)
     }
 }
 
 extension PlaylistTests {
-    @Test func aVideoTheServerNeverTimedIsJudgedByMeasureThenBySize() {
-        let video = Catalog(files: [PlaylistTests.file("1_sorted/alpha/portrait/video-a.mp4",
-                                                      size: 2_000_000, seconds: nil)]).videos[0]
-        #expect(VideoType.classify(video, shortsMaxSeconds: 10, measuredSeconds: 40) == .fullLength)
-        #expect(VideoType.classify(video, shortsMaxSeconds: 10, measuredSeconds: nil) == .short)
-        let big = Catalog(files: [PlaylistTests.file("1_sorted/alpha/portrait/video-b.mp4",
-                                                     size: 20_000_000, seconds: nil)]).videos[0]
-        #expect(VideoType.classify(big, shortsMaxSeconds: 10, measuredSeconds: nil) == .fullLength)
-    }
-
-    @Test func genauLoopsIgnoreTheShapeFilterAndMeasuredTimesReachTheBuild() {
+    @Test func genauLoopsIgnoreTheShapeFilter() {
         var rng = PlaylistSeededRNG(seed: 11)
         let genau = LibraryFile(path: "genau/clips/2D/AI/loop-one.mp4", fileID: 9, size: 2_000_000,
                                 modified: Date(timeIntervalSince1970: 0), duration: nil,
@@ -343,15 +290,13 @@ extension PlaylistTests {
             genau,
             PlaylistTests.file("1_sorted/alpha/portrait/video-small.mp4", size: 2_000_000, seconds: nil),
         ])
-        var options = Filters(shape: .portrait)
-        options.types = [.genauFlick]
+        var options = Filters(shape: .portrait, flicks: true)
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng)
                 == ["genau/clips/2D/AI/loop-one.mp4"])
-        options.types = [.fullLength]
+        options.flicks = false
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
-                                      trash: [], weights: WatchWeights(),
-                                      measuredSeconds: ["1_sorted/alpha/portrait/video-small.mp4": 40], rng: &rng)
+                                      trash: [], weights: WatchWeights(), rng: &rng)
                 == ["1_sorted/alpha/portrait/video-small.mp4"])
     }
 }
@@ -371,8 +316,8 @@ extension PlaylistTests {
         let special = Catalog(files: [Self.nonAI("non_AI/alpha/special/scene-one.mp4")]).videos[0]
         let tall = Catalog(files: [Self.nonAI("non_AI/tall/scene-two.mp4")]).videos[0]
         let plain = Catalog(files: [Self.nonAI("non_AI/beta/scene-three.mp4")]).videos[0]
-        #expect(VideoType.classify(special, shortsMaxSeconds: 10, overlay: overlay) == .excerpt)
-        #expect(VideoType.classify(plain, shortsMaxSeconds: 10, overlay: overlay) == .fullLength)
+        #expect(VideoType.classify(special, overlay: overlay) == .excerpt)
+        #expect(VideoType.classify(plain, overlay: overlay) == .fullLength)
         #expect(overlay.lane(for: tall.path)?.shape == .portrait)
 
         var rng = PlaylistSeededRNG(seed: 13)
@@ -429,15 +374,15 @@ extension PlaylistTests {
     }
 
     @Test func theClipsButtonTakesTheShortsAndTheCarvedScenesInAndOutTogether() {
-        var options = Filters(types: [.genauFlick, .fullLength])
+        var options = Filters(types: [.fullLength])
         #expect(!options.includes(VideoType.clips))
 
         options.setIncluded(VideoType.clips, true)
-        #expect(options.types == Set(VideoType.allCases))
+        #expect(options.types == VideoType.lengths)
         #expect(options.includes(VideoType.clips))
 
         options.setIncluded(VideoType.clips, false)
-        #expect(options.types == [.genauFlick, .fullLength])
+        #expect(options.types == [.fullLength])
     }
 
     @Test func filtersHoldingOnlyOneOfTheTwoReadAsClipsOff() {
@@ -450,7 +395,8 @@ extension PlaylistTests {
 
         let restored = try JSONDecoder().decode(Filters.self, from: old)
 
-        #expect(restored.types == [.genauFlick, .excerpt, .fullLength])
+        #expect(restored.types == [.excerpt, .fullLength])
+        #expect(!restored.flicks)
     }
 
     @Test func filtersPersistedBeforeGenausClipsWereCalledFlicksKeepsItsGenauType() throws {
@@ -458,14 +404,15 @@ extension PlaylistTests {
 
         let restored = try JSONDecoder().decode(Filters.self, from: old)
 
-        #expect(restored.types == [.genauFlick, .short])
+        #expect(restored.types == [.short])
+        #expect(!restored.flicks)
     }
 
     @Test func aSidecarRecordedBeforeGenausClipsWereCalledFlicksStillNamesAFlick() {
         let video = Catalog(files: [PlaylistTests.file("1_sorted/alpha/portrait/video-a.mp4", seconds: 4)]).videos[0]
 
-        #expect(VideoType.classify(video, shortsMaxSeconds: 10, recorded: "genau_clip") == .genauFlick)
-        #expect(VideoType.classify(video, shortsMaxSeconds: 10, recorded: "genau_flick") == .genauFlick)
+        #expect(VideoType.classify(video, recorded: "genau_clip") == .genauFlick)
+        #expect(VideoType.classify(video, recorded: "genau_flick") == .genauFlick)
     }
 }
 

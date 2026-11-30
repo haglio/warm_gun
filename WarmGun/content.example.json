@@ -1,5 +1,6 @@
 {
   "_comment": "Placeholder content overlay. The real copy lives in content.local.json (git-ignored, bundled into the app at build time on this machine only). Lanes map a library-relative path prefix to a clip type; orientation is set where the folder dictates one.",
+  "genau_flick_words": {"one": "loop", "many": "loops"},
   "lanes": [
     {
       "prefix": "non_AI/alpha/special",

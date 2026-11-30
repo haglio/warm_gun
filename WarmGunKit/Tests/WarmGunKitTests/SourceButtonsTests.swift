@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+@testable import WarmGunKit
+
+@Suite struct SourceButtonsTests {
+    static let aiVideo = "1_sorted/alpha/landscape/video-one.mp4"
+    static let nonAIVideo = "non_AI/beta/scene-two.mp4"
+    static let aiFlick = "genau/clips/2D/AI/loop-three.mp4"
+    static let nonAIFlick = "genau/clips/2D/non_AI/loop-four.mp4"
+
+    static func catalog() -> Catalog {
+        Catalog(files: [aiVideo, nonAIVideo, aiFlick, nonAIFlick].map {
+            LibraryFile(path: $0, fileID: 1, size: 2_000_000, modified: Date(timeIntervalSince1970: 0),
+                        duration: 5, videoCodec: "h264", width: 1920, height: 1080)
+        })
+    }
+
+    static func built(_ options: Filters) -> Set<String> {
+        var rng = PlaylistSeededRNG(seed: 3)
+        return Set(PlaylistBuilder.build(catalog: catalog(), options: options, favoriteKeys: [],
+                                         trash: [], weights: WatchWeights(), rng: &rng))
+    }
+
+    @Test func videosPlayNoFlicksAndFlicksPlayNoVideos() {
+        var options = Filters(shape: .landscape)
+        #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo])
+        options.flicks = true
+        #expect(Self.built(options) == [Self.aiFlick, Self.nonAIFlick])
+    }
+
+    @Test func theAIAndNonAIButtonsNarrowVideosAndFlicksAlike() {
+        var options = Filters(shape: .landscape)
+        options.nonAI = false
+        #expect(Self.built(options) == [Self.aiVideo])
+        options.flicks = true
+        #expect(Self.built(options) == [Self.aiFlick])
+        options.nonAI = true
+        options.ai = false
+        #expect(Self.built(options) == [Self.nonAIFlick])
+        options.flicks = false
+        #expect(Self.built(options) == [Self.nonAIVideo])
+    }
+
+    @Test func clipsAndFullNarrowOnlyTheNonAIVideos() {
+        var options = Filters(shape: .landscape)
+        options.setIncluded(VideoType.clips, false)
+        #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo])
+        options.setIncluded(VideoType.clips, true)
+        options.setIncluded([.fullLength], false)
+        #expect(Self.built(options) == [Self.aiVideo])
+    }
+
+    @Test func filtersSavedWhenGenauWasATypeOpenOnFlicksOnlyIfGenauAloneWasOn() throws {
+        let genauAlone = try JSONDecoder().decode(Filters.self, from: Data(#"{"types":["genau_flick"]}"#.utf8))
+        #expect(genauAlone.flicks)
+        #expect(genauAlone.types == [.excerpt, .short, .fullLength])
+
+        let mixed = try JSONDecoder().decode(Filters.self,
+                                             from: Data(#"{"types":["genau_flick","full_length"]}"#.utf8))
+        #expect(!mixed.flicks)
+        #expect(mixed.types == [.fullLength])
+    }
+}
+
+extension SourceButtonsTests {
+    @Test func theOverlayGivesTheButtonForGenausVideosItsWordAndTheFamilysDefaultStandsWithoutOne() throws {
+        let named = try JSONDecoder().decode(ContentOverlay.self, from: Data(
+            #"{"lanes": [], "genau_flick_words": {"one": "loop", "many": "loops"}}"#.utf8))
+        #expect(named.flickWords == ContentOverlay.FlickWords(one: "loop", many: "loops"))
+        #expect(ContentOverlay.empty.flickWords == ContentOverlay.FlickWords(one: "flick", many: "flicks"))
+    }
+}

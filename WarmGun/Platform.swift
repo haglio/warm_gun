@@ -14,6 +14,8 @@ enum Platform {
     static let screenTurns = false
     #endif
 
+    static var showsShapeButtons: Bool { !screenTurns }
+
     /// UIDevice's notification arrives even when a layout pass does not.
     static func observeRotation(_ onTurn: @escaping @MainActor (Bool) -> Void) {
         #if os(iOS)

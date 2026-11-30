@@ -29,8 +29,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var loopMode: LoopMode = .all
     @Published private(set) var trashedEmpty = false
 
-    /// pCloud's listing carries no durations, so the phone measures them off the cached files.
-    private var measuredSeconds: [String: Double] = [:]
     @Published private var groupIndex = GroupIndex(sidecars: [:])
     private var weights = WatchWeights()
     private var corpus = SidecarCorpus()
@@ -294,7 +292,6 @@ final class AppModel: ObservableObject {
         case .ready(let path):
             fetchFailures.fetched()
             cached.insert(path)
-            measureDuration(of: path)
             cached = await cache.cachedPaths()
             if path == waitingFor || path == session.staged { sync() }
         case .failed(let path, let attempts, let loginRequired):
@@ -477,7 +474,7 @@ final class AppModel: ObservableObject {
     private func build(_ catalog: Catalog, leavingOut trash: Set<String>) -> [String] {
         PlaylistBuilder.build(catalog: catalog, options: settings.filters,
                               favoriteKeys: favorites.held, trash: trash,
-                              weights: weights, measuredSeconds: measuredSeconds,
+                              weights: weights,
                               overlay: overlay, labels: groupIndex.labelsByPath,
                               recordedTypes: groupIndex.typesByPath, rng: &rng)
     }
@@ -531,8 +528,7 @@ final class AppModel: ObservableObject {
     private func currentVideoFits() -> Bool {
         guard let current = session.current, let video = videosByPath[current] else { return true }
         return PlaylistBuilder.playsInShape(video, options: settings.filters,
-                                                  recorded: groupIndex.typesByPath[current],
-                                                  measuredSeconds: measuredSeconds[current], overlay: overlay)
+                                                  recorded: groupIndex.typesByPath[current], overlay: overlay)
     }
 
     func deviceRotated(landscape: Bool) {
@@ -805,18 +801,6 @@ final class AppModel: ObservableObject {
         Task { await syncWithCloud() }
     }
 
-    private func measureDuration(of path: String) {
-        guard measuredSeconds[path] == nil else { return }
-        Task {
-            let url = await cache.fileURL(for: path)
-            guard let duration = try? await AVURLAsset(url: url).load(.duration).seconds,
-                  duration.isFinite, duration > 0 else { return }
-            measuredSeconds[path] = duration
-            persistSoon()
-        }
-    }
-
-
     private func flash(_ text: String, favorite: Bool) {
         message = Message(text: text, favorite: favorite)
         messageTask?.cancel()
@@ -885,7 +869,6 @@ final class AppModel: ObservableObject {
         var playlist: [String]
         var index: Int
         var locked: Bool?
-        var measuredSeconds: [String: Double]?
     }
 
     private var catalogURL: URL { stateDirectory.appendingPathComponent("catalog.json") }
@@ -902,7 +885,7 @@ final class AppModel: ObservableObject {
         guard stateLoaded else { return }
         let state = PersistedState(favorites: favorites, trash: trash,
                                    playlist: session.playlist, index: session.index,
-                                   locked: session.locked, measuredSeconds: measuredSeconds)
+                                   locked: session.locked)
         if let data = try? JSONEncoder().encode(state) {
             try? data.write(to: stateURL, options: .atomic)
         }
@@ -930,7 +913,6 @@ final class AppModel: ObservableObject {
               let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
         favorites = state.favorites
         trash = state.trash ?? []
-        measuredSeconds = state.measuredSeconds ?? [:]
         session = Session(restoring: state.playlist, at: state.index, locked: state.locked ?? false,
                           keeping: Set(videosByPath.keys))
     }

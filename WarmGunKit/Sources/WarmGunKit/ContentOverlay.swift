@@ -18,14 +18,35 @@ public struct ContentOverlay: Codable, Equatable, Sendable {
         }
     }
 
+    public struct FlickWords: Codable, Equatable, Sendable {
+        public let one: String
+        public let many: String
+
+        public init(one: String, many: String) {
+            self.one = one
+            self.many = many
+        }
+
+        public static let familyDefault = FlickWords(one: "flick", many: "flicks")
+    }
+
     public let lanes: [Lane]
-    public init(lanes: [Lane] = []) {
+    public let flickWords: FlickWords
+
+    private enum CodingKeys: String, CodingKey {
+        case lanes
+        case flickWords = "genau_flick_words"
+    }
+
+    public init(lanes: [Lane] = [], flickWords: FlickWords = .familyDefault) {
         self.lanes = lanes
+        self.flickWords = flickWords
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         lanes = try c.decodeIfPresent([Lane].self, forKey: .lanes) ?? []
+        flickWords = try c.decodeIfPresent(FlickWords.self, forKey: .flickWords) ?? .familyDefault
     }
 
     public static let empty = ContentOverlay()
