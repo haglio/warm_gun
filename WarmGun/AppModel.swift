@@ -593,10 +593,13 @@ final class AppModel: ObservableObject {
             return
         }
         listening = true
-        if onScreen, !listen() {
-            listening = false
-            flash("Voice couldn't start the microphone", favorite: false)
-        }
+        if onScreen { listenOrSayWhyNot() }
+    }
+
+    private func listenOrSayWhyNot() {
+        guard !listen() else { return }
+        listening = false
+        flash(Self.microphoneWontStart, favorite: false)
     }
 
     private var vocabulary: VoiceVocabulary {
@@ -606,13 +609,18 @@ final class AppModel: ObservableObject {
     private func listen() -> Bool {
         listener.start(phrases: vocabulary.everyPhrase,
                        onWords: { [weak self] words, finished in self?.heard(words, finished: finished) },
-                       onGivingUp: { [weak self] in self?.voiceGaveUp() })
+                       onGivingUp: { [weak self] why in self?.voiceGaveUp(why) })
     }
 
-    private func voiceGaveUp() {
+    private func voiceGaveUp(_ why: VoiceListener.GivingUp) {
         stopListening()
-        flash("Voice stopped — the speech recognizer isn't answering", favorite: false)
+        switch why {
+        case .recognizerSilent: flash("Voice stopped — the speech recognizer isn't answering", favorite: false)
+        case .microphoneGone: flash(Self.microphoneWontStart, favorite: false)
+        }
     }
+
+    private static let microphoneWontStart = "Voice couldn't start the microphone"
 
     private func stopListening() {
         listening = false
@@ -674,9 +682,17 @@ final class AppModel: ObservableObject {
         case .previous: return onTheAimedVideo { previous() }
         case .trash: return onTheAimedVideo { sendToTrash() }
         case .lock: return onTheAimedVideo { if !session.locked { toggleLock() } }
-        case .unlock: return onTheAimedVideo { if session.locked { toggleLock() } }
+        case .unlock:
+            guard session.locked, session.current == voiceAim else { return false }
+            toggleLock()
+            return true
         case .loop(let mode):
-            return onTheAimedVideo { mode.isGroup && !canLoop(mode) ? sayWhyGrayed(mode) : setLoop(mode) }
+            guard let aimed = voiceAim else { return false }
+            guard !mode.isGroup || groupIndex.canLoop(mode, from: aimed) else {
+                sayWhyGrayed(mode)
+                return true
+            }
+            return onTheAimedVideo { setLoop(mode) }
         case .pause:
             if !paused { togglePause() }
             return true
@@ -712,8 +728,12 @@ final class AppModel: ObservableObject {
 
     private func onTheAimedVideo(_ command: () -> Void) -> Bool {
         guard let aimed = voiceAim, session.playlist.contains(aimed) else { return false }
-        if session.current != aimed { session.playFile(aimed) }
+        if session.current != aimed {
+            guard !session.locked else { return false }
+            session.playFile(aimed)
+        }
         command()
+        sync()
         return true
     }
 
@@ -996,7 +1016,7 @@ final class AppModel: ObservableObject {
     func becameActive() {
         if !paused { engine.resume() }
         onScreen = true
-        if listening, !listen() { listening = false }
+        if listening { listenOrSayWhyNot() }
     }
 
     func steppedAside() {

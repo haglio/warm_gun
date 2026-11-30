@@ -4,6 +4,10 @@ import Speech
 
 @MainActor
 final class VoiceListener {
+    enum GivingUp {
+        case recognizerSilent, microphoneGone
+    }
+
     private static let quickFailuresBeforeGivingUp = 5
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
@@ -12,7 +16,7 @@ final class VoiceListener {
     private var task: SFSpeechRecognitionTask?
     private var phrases: [String] = []
     private var onWords: (String, Bool) -> Void = { _, _ in }
-    private var onGivingUp: () -> Void = {}
+    private var onGivingUp: (GivingUp) -> Void = { _ in }
     private var running = false
     private var quickFailures = 0
     private var audioWatchers: [NSObjectProtocol] = []
@@ -25,7 +29,7 @@ final class VoiceListener {
     }
 
     func start(phrases: [String], onWords: @escaping (_ words: String, _ finished: Bool) -> Void,
-               onGivingUp: @escaping () -> Void) -> Bool {
+               onGivingUp: @escaping (GivingUp) -> Void) -> Bool {
         if running { return true }
         guard let recognizer, recognizer.isAvailable else { return false }
         self.phrases = phrases
@@ -78,7 +82,7 @@ final class VoiceListener {
 
     private func beginAgain(after ended: SFSpeechAudioBufferRecognitionRequest, failedAtOnce: Bool) async {
         quickFailures = failedAtOnce ? quickFailures + 1 : 0
-        guard quickFailures < Self.quickFailuresBeforeGivingUp else { return onGivingUp() }
+        guard quickFailures < Self.quickFailuresBeforeGivingUp else { return onGivingUp(.recognizerSilent) }
         try? await Task.sleep(for: failedAtOnce ? .seconds(2) : .milliseconds(300))
         guard feed.isFeeding(ended) else { return }
         beginAfresh()
@@ -111,14 +115,14 @@ final class VoiceListener {
         }
         audioWatchers = [NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
                                                                 object: engine, queue: .main, using: again)]
-            + Platform.observeAudioInterruptionsEnding(again)
+            + Platform.observeAudioComingBack(again)
     }
 
     private func startTheMicrophoneAgain() {
-        guard running else { return }
+        guard running, !engine.isRunning else { return }
         stopTheMicrophone()
         Platform.listenThroughTheMicrophone(true)
-        if !startTheMicrophone() { onGivingUp() }
+        if !startTheMicrophone() { onGivingUp(.microphoneGone) }
     }
 }
 
