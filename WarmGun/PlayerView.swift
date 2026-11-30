@@ -203,6 +203,12 @@ private struct ControlsOverlay: View {
                 onAnyInteraction()
                 model.togglePause()
             }
+            iconButton("mic.fill", lit: model.listening) {
+                onAnyInteraction()
+                model.toggleVoice()
+            }
+            .help("Voice")
+            .offset(y: landscape ? -64 : -74)
             if let name = model.showing.flatMap(LibraryPaths.filename(ofVideo:)) {
                 Text(name)
                     .font(.caption.weight(.medium))

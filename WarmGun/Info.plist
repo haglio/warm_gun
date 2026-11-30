@@ -30,6 +30,10 @@
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Warm Gun listens for spoken commands while its Voice button is lit.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Warm Gun turns what you say into commands while its Voice button is lit.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
