@@ -53,17 +53,21 @@ enum Platform {
         #endif
     }
 
-    static func observeAudioInterruptionsEnding(_ onEnded: @escaping @Sendable (Notification) -> Void)
+    static func observeAudioComingBack(_ onBack: @escaping @Sendable (Notification) -> Void)
         -> [NSObjectProtocol] {
         #if os(iOS)
-        [NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
-                                                queue: .main) { note in
-            let ended = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
-                == AVAudioSession.InterruptionType.ended.rawValue
-            if ended { onEnded(note) }
-        }]
+        let center = NotificationCenter.default
+        return [
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
+                let ended = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                    == AVAudioSession.InterruptionType.ended.rawValue
+                if ended { onBack(note) }
+            },
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main,
+                               using: onBack),
+        ]
         #else
-        []
+        return []
         #endif
     }
 
