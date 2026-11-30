@@ -265,6 +265,19 @@
       "status": "kept"
     },
     {
+      "screen": [
+        "Voice"
+      ],
+      "his_word": null,
+      "code_word": null,
+      "id": "voice_button",
+      "thing": "the microphone button above pause on the controls, lit while Warm Gun listens for spoken commands; its tooltip on the Mac says Voice, as Fun Time's does",
+      "code_today": [
+        "voice"
+      ],
+      "status": "unruled"
+    },
+    {
       "screen": null,
       "his_word": null,
       "code_word": null,

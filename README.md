@@ -2,8 +2,8 @@
 
 An iPhone satellite player for the Fun Time library: a never-ending,
 auto-advancing run of the library's videos, cached on the phone so nothing
-ever waits. No OSR2, no voice — four taps and the controls laid over the
-video. The name and the magenta 5x5 lettermark follow Fun Time's. The
+ever waits. No OSR2 — four taps, the controls laid over the video, and
+Fun Time's spoken commands while the Voice button is lit. The name and the magenta 5x5 lettermark follow Fun Time's. The
 same app builds for the Mac, where it takes the whole screen, taps are
 clicks, and the P and L keys stand in for turning the phone.
 

@@ -2,8 +2,8 @@
 
 Warm Gun does what one of Fun Time's Satellite Funestras does — an endless,
 auto-advancing run of the library's videos with four gestures — on an
-iPhone away from home, and on the owner's Mac. No OSR2, no voice, no
-dashboard. This file holds the decisions in force; change one with the owner,
+iPhone away from home, and on the owner's Mac. No OSR2 and no
+dashboard; voice commands came later (2026-11-30), in Fun Time's words. This file holds the decisions in force; change one with the owner,
 not alone.
 
 ## What it plays
@@ -123,13 +123,42 @@ not alone.
   Favorites sit top right, Favorites against the right edge; the Loop
   control lower left; the action buttons lower right; the four gestures as
   buttons at the edges where their zones are; pause in the center, with the
-  video's file name under it. The login screen appears by itself when a
+  video's file name under it and the Voice button above it. The login screen appears by itself when a
   login is needed, so the controls have no settings door.
 - **The shape follows the screen.** The phone's library turns with
   the phone; a laptop's screen never turns, so there Portrait and Landscape
   buttons between Latest and Favorites, and the P and L keys, pick the
   portrait or the landscape library. The phone shows no such buttons, since
   its next turn would undo them. A Genau flick plays either way up.
+
+## Voice
+
+- **Fun Time's words, for what Warm Gun does.** `VoiceVocabulary` holds
+  Fun Time's own phrases for next, previous, trash, lock and unlock (each
+  with "video" after it too); pause, play, stop and relief omnipause; the
+  action and seed loops and their end; an action's name on its own, "lock
+  action" and "filter" for the action on screen, and "no filter"; latest,
+  shuffle, favorites on and off; clips only, full only, clips and full;
+  voice off. The Mac also hears portrait only, landscape only and quit,
+  which the phone, whose shape turns with it and which cannot quit, does
+  not. Fun Time's words for the OSR2, VR, sound and its modes have nothing
+  to act on here.
+- **The Voice button** sits above pause on the controls, lit while Warm Gun
+  listens, and starts off at every launch. A tap there while the controls
+  are hidden is a center tap like any other.
+- **It answers as Fun Time does:** "Figuring out what you said..." when
+  words start, then the command in white at the top unless the command
+  shows a message of its own, or "unrecognized voice command: <words>".
+  Words begun while paused act only for play, stop and quit, as Fun Time's
+  OmniPause lets through; the rest say "ignored while paused: <words>".
+- **A command lands on the video that was playing when he began saying
+  it**, however long the words took to settle; if that video has left the
+  run meanwhile, the command does nothing.
+- **Apple's speech recognizer, on the device**, stands in for Fun Time's
+  Vosk and Whisper, which have no iPhone build. It stops while Warm Gun is
+  off the screen and starts again on its return; it gives up with "Voice
+  stopped — the speech recognizer isn't answering" after five failures in
+  a row.
 
 ## Fidelity to the desktop satellite
 

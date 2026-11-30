@@ -45,6 +45,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var fastPlay: FastPlayReadout?
     private var heldPress: HeldPress?
     private var holdTimer: Task<Void, Never>?
+    @Published private(set) var listening = false
     /// AVPlayer's rate reads as playing through a big file's black first seconds; the layer does not.
     @Published private(set) var layerReady = false
     @Published private(set) var buffering = false
@@ -79,6 +80,13 @@ final class AppModel: ObservableObject {
     private var rng = SystemRandomNumberGenerator()
     private var clearOnNextWait = false
     private var messageTask: Task<Void, Never>?
+    private let listener = VoiceListener()
+    private var hearing = VoiceHearing()
+    private var voiceAim: String?
+    private var pausedWhenSaid = false
+    private var voiceStarting = false
+    private var onScreen = true
+    private var settling: Task<Void, Never>?
     private var launched = false
     private var stateLoaded = false
     private var syncInFlight: Task<Void, Never>?
@@ -573,6 +581,146 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func toggleVoice() {
+        if listening {
+            stopListening()
+        } else if !voiceStarting {
+            voiceStarting = true
+            Task { await startListening() }
+        }
+    }
+
+    private func startListening() async {
+        defer { voiceStarting = false }
+        guard await VoiceListener.allowed() else {
+            flash("Voice needs the microphone — allow it in Settings", favorite: false)
+            return
+        }
+        listening = true
+        if onScreen, !listen() {
+            listening = false
+            flash("Voice couldn't start the microphone", favorite: false)
+        }
+    }
+
+    private var vocabulary: VoiceVocabulary {
+        VoiceVocabulary(labels: labelNames, screenTurns: Platform.screenTurns, quits: Platform.quits)
+    }
+
+    private func listen() -> Bool {
+        listener.start(phrases: vocabulary.everyPhrase,
+                       onWords: { [weak self] words, finished in self?.heard(words, finished: finished) },
+                       onGivingUp: { [weak self] in self?.voiceGaveUp() })
+    }
+
+    private func voiceGaveUp() {
+        stopListening()
+        flash("Voice stopped — the speech recognizer isn't answering", favorite: false)
+    }
+
+    private func stopListening() {
+        listening = false
+        stopHearing()
+    }
+
+    private func stopHearing() {
+        listener.stop()
+        hearing = VoiceHearing()
+        settling?.cancel()
+    }
+
+    private func heard(_ words: String, finished: Bool) {
+        if !words.isEmpty, hearing.hear(words, at: Date.timeIntervalSinceReferenceDate) == .figuring {
+            voiceAim = session.current
+            pausedWhenSaid = paused
+            flash(VoiceHearing.figuring, favorite: false)
+        }
+        settling?.cancel()
+        if finished {
+            answer(hearing.finish(in: vocabulary))
+            return
+        }
+        guard let settlesAt = hearing.settlesAt else { return }
+        settling = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, settlesAt - Date.timeIntervalSinceReferenceDate)))
+            guard !Task.isCancelled, let self else { return }
+            self.answer(self.hearing.settle(at: Date.timeIntervalSinceReferenceDate, in: self.vocabulary))
+        }
+    }
+
+    private func answer(_ outcome: VoiceHearing.Outcome?) {
+        switch outcome {
+        case .heard(let heard):
+            listener.beginAfresh()
+            obey(heard)
+        case .unrecognized(let words):
+            listener.beginAfresh()
+            flash(VoiceHearing.unrecognized(words), favorite: false)
+        case .figuring, nil:
+            break
+        }
+    }
+
+    private func obey(_ heard: HeardCommand) {
+        guard !pausedWhenSaid || heard.heardWhilePaused else {
+            flash(VoiceHearing.ignoredWhilePaused(heard), favorite: false)
+            return
+        }
+        let shownBefore = message?.id
+        guard carryOut(heard.command) else { return }
+        if message?.id == shownBefore { flash(heard.shown, favorite: false) }
+    }
+
+    private func carryOut(_ command: VoiceCommand) -> Bool {
+        var filters = settings.filters
+        switch command {
+        case .next: return onTheAimedVideo { next() }
+        case .previous: return onTheAimedVideo { previous() }
+        case .trash: return onTheAimedVideo { sendToTrash() }
+        case .lock: return onTheAimedVideo { if !session.locked { toggleLock() } }
+        case .unlock: return onTheAimedVideo { if session.locked { toggleLock() } }
+        case .loop(let mode):
+            return onTheAimedVideo { mode.isGroup && !canLoop(mode) ? sayWhyGrayed(mode) : setLoop(mode) }
+        case .pause:
+            if !paused { togglePause() }
+            return true
+        case .play:
+            if paused { togglePause() }
+            return true
+        case .shape(let shape):
+            pickShape(shape)
+            return true
+        case .voiceOff:
+            stopListening()
+            return true
+        case .quit:
+            Platform.quit()
+            return true
+        case .actionOnScreen:
+            guard let aimed = voiceAim, let onScreen = groupIndex.labelsByPath[aimed], !onScreen.isEmpty else {
+                return false
+            }
+            filters.disabledActions = Set(labelNames).subtracting(onScreen)
+        case .onlyAction(let label): filters.disabledActions = Set(labelNames).subtracting([label])
+        case .noFilter: filters.disabledActions = []
+        case .latest: filters.latest = true
+        case .shuffle: filters.latest = false
+        case .favorites(let only): filters.favoritesOnly = only
+        case .lengths(let lit):
+            filters.setIncluded(VideoType.clips, lit.isSuperset(of: VideoType.clips))
+            filters.setIncluded([.fullLength], lit.contains(.fullLength))
+        }
+        update(filters: filters)
+        return true
+    }
+
+    private func onTheAimedVideo(_ command: () -> Void) -> Bool {
+        guard let aimed = voiceAim, session.playlist.contains(aimed) else { return false }
+        if session.current != aimed { session.playFile(aimed) }
+        command()
+        return true
+    }
+
     private func rebuildIfStale() -> Bool {
         switch session.resumption(currentFits: currentVideoFits()) {
         case .startFromTop: rebuild(startAtTop: true)
@@ -874,11 +1022,15 @@ final class AppModel: ObservableObject {
 
     func becameActive() {
         if !paused { engine.resume() }
+        onScreen = true
+        if listening, !listen() { listening = false }
     }
 
     func steppedAside() {
         letGoOfThePress()
         engine.pause()
+        onScreen = false
+        stopHearing()
         flushState()
         Task { await syncWithCloud() }
     }

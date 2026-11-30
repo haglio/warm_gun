@@ -36,7 +36,34 @@ enum Platform {
     /// AVAudioSession's default solo-ambient category pauses other audio the moment playback starts.
     static func configurePlaybackToMixWithOtherAudio() {
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        #endif
+    }
+
+    static func listenThroughTheMicrophone(_ listening: Bool) {
+        #if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        if listening {
+            try? session.setCategory(.playAndRecord, mode: .default,
+                                     options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+            try? session.setActive(true)
+        } else {
+            configurePlaybackToMixWithOtherAudio()
+        }
+        #endif
+    }
+
+    static func observeAudioInterruptionsEnding(_ onEnded: @escaping @Sendable (Notification) -> Void)
+        -> [NSObjectProtocol] {
+        #if os(iOS)
+        [NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                                queue: .main) { note in
+            let ended = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                == AVAudioSession.InterruptionType.ended.rawValue
+            if ended { onEnded(note) }
+        }]
+        #else
+        []
         #endif
     }
 
