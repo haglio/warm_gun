@@ -20,9 +20,11 @@ struct SettingsView: View {
                             .autocorrectionDisabled()
                         SecureField("pCloud password", text: $password)
                             .textContentType(.password)
+                            .onSubmit(logIn)
                         if model.loginForm.wantsCode {
                             TextField("Verification or recovery code", text: $verificationCode)
                                 .textContentType(.oneTimeCode)
+                                .onSubmit(logIn)
                             if model.loginForm.challengeToken != nil {
                                 Button("Send code by SMS") {
                                     Task { await model.sendTFACode(viaSMS: true) }
@@ -33,17 +35,8 @@ struct SettingsView: View {
                                 .disabled(!model.loginForm.canSendCodeToOtherApps)
                             }
                         }
-                        Button(loggingIn ? "Logging in…" : "Log in") {
-                            loggingIn = true
-                            Task {
-                                if await model.login(username: username, password: password, code: verificationCode) {
-                                    password = ""
-                                    verificationCode = ""
-                                }
-                                loggingIn = false
-                            }
-                        }
-                        .disabled(loggingIn || username.isEmpty || password.isEmpty)
+                        Button(loggingIn ? "Logging in…" : "Log in", action: logIn)
+                            .disabled(!canLogIn)
                         if let problem = model.lastProblem {
                             Text(problem)
                                 .font(.footnote)
@@ -76,6 +69,22 @@ struct SettingsView: View {
                 if username.isEmpty { username = model.settings.username }
                 if password.isEmpty { password = Keychain.pendingPassword() ?? "" }
             }
+        }
+    }
+
+    private var canLogIn: Bool {
+        !loggingIn && !username.isEmpty && !password.isEmpty
+    }
+
+    private func logIn() {
+        guard canLogIn else { return }
+        loggingIn = true
+        Task {
+            if await model.login(username: username, password: password, code: verificationCode) {
+                password = ""
+                verificationCode = ""
+            }
+            loggingIn = false
         }
     }
 }
