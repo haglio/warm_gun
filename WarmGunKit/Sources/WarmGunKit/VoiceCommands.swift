@@ -4,9 +4,11 @@ public enum VoiceCommand: Equatable, Sendable {
     case next, previous, trash, lock, unlock
     case pause, play
     case loop(LoopMode)
+    case noFilter, actionOnScreen
+    case onlyAction(String)
     case latest, shuffle
     case favorites(Bool)
-    case types(Set<VideoType>)
+    case lengths(Set<VideoType>)
     case shape(VideoShape)
     case voiceOff, quit
 }
@@ -16,7 +18,7 @@ public struct HeardCommand: Equatable, Sendable {
     public let command: VoiceCommand
 
     public var heardWhilePaused: Bool {
-        command == .play || command == .quit || phrase == VoiceCommands.saidInAHurry
+        command == .play || command == .quit || VoiceVocabulary.saidInAHurry.contains(phrase)
     }
 
     public var shown: String {
@@ -30,11 +32,15 @@ public struct HeardCommand: Equatable, Sendable {
     ]
 }
 
-public enum VoiceCommands {
-    static let saidInAHurry = "stop"
+public struct VoiceVocabulary: Sendable {
+    static let saidInAHurry: Set<String> = ["stop", "relief omni pause"]
 
-    static let phrases: [String: VoiceCommand] = {
+    private let phrases: [String: VoiceCommand]
+    private let byLetters: [String: HeardCommand]
+
+    public init(labels: [String] = [], screenTurns: Bool, quits: Bool) {
         var phrases: [String: VoiceCommand] = [:]
+        for label in labels { phrases[Self.spoken(label)] = .onlyAction(label) }
         func say(_ command: VoiceCommand, _ said: String...) {
             for phrase in said { phrases[phrase] = command }
         }
@@ -43,30 +49,40 @@ public enum VoiceCommands {
         say(.trash, "trash", "trash video")
         say(.lock, "lock", "lock video")
         say(.unlock, "unlock", "unlock video")
-        say(.pause, "pause", "omni pause", saidInAHurry)
+        say(.pause, "pause", "omni pause", "stop", "relief omni pause")
         say(.play, "play", "resume", "un pause", "omni play")
         say(.loop(.action), "action loop", "loop action", "loop actions", "loop scene", "loop scenes", "lock seed")
         say(.loop(.seed), "seed loop", "loop seed", "loop seeds", "lock type")
         say(.loop(.all), "end loop", "no loop", "loop off")
+        say(.noFilter, "no filter", "filter off", "clear filter", "show everything")
+        say(.actionOnScreen, "lock action", "action lock", "filter")
         say(.latest, "latest")
         say(.shuffle, "shuffle")
         say(.favorites(true), "favorites", "favorites on")
         say(.favorites(false), "favorites off")
-        say(.types(VideoType.clips), "clips only")
-        say(.types([.fullLength]), "full only")
-        say(.types(VideoType.clips.union([.fullLength])), "clips and full", "full and clips")
-        say(.shape(.portrait), "portrait only", "only portrait")
-        say(.shape(.landscape), "landscape only", "only landscape")
+        say(.lengths(VideoType.clips), "clips only")
+        say(.lengths([.fullLength]), "full only")
+        say(.lengths(VideoType.clips.union([.fullLength])), "clips and full", "full and clips")
         say(.voiceOff, "voice off", "mic off")
-        say(.quit, "quit")
-        return phrases
-    }()
+        if !screenTurns {
+            say(.shape(.portrait), "portrait only", "only portrait")
+            say(.shape(.landscape), "landscape only", "only landscape")
+        }
+        if quits { say(.quit, "quit") }
+        self.phrases = phrases
+        byLetters = Dictionary(phrases.map { (Self.letters(of: $0.key), HeardCommand(phrase: $0.key, command: $0.value)) },
+                               uniquingKeysWith: { first, _ in first })
+    }
 
-    private static let byLetters: [String: HeardCommand] = Dictionary(
-        uniqueKeysWithValues: phrases.map { (letters(of: $0.key), HeardCommand(phrase: $0.key, command: $0.value)) })
+    public var everyPhrase: [String] { phrases.keys.sorted() }
 
-    public static func command(heard: String) -> HeardCommand? {
-        byLetters[letters(of: heard)]
+    public func command(heard: String) -> HeardCommand? {
+        byLetters[Self.letters(of: heard)]
+    }
+
+    private static func spoken(_ label: String) -> String {
+        label.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     private static func letters(of words: String) -> String {

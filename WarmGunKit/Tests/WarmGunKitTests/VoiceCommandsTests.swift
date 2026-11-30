@@ -2,16 +2,19 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct VoiceCommandsTests {
+    static let onTheMac = VoiceVocabulary(screenTurns: false, quits: true)
+    static let onThePhone = VoiceVocabulary(screenTurns: true, quits: false)
+
     @Test func aSpokenWordNamesItsCommandWhateverItsCapitalsAndPunctuation() {
-        #expect(VoiceCommands.command(heard: "Next.")?.command == .next)
-        #expect(VoiceCommands.command(heard: "  TRASH ")?.command == .trash)
+        #expect(Self.onTheMac.command(heard: "Next.")?.command == .next)
+        #expect(Self.onTheMac.command(heard: "  TRASH ")?.command == .trash)
     }
 }
 
 extension VoiceCommandsTests {
     @Test func aWordFunTimeHearsAsTwoIsHeardWrittenAsOne() {
-        #expect(VoiceCommands.command(heard: "un pause")?.command == .play)
-        #expect(VoiceCommands.command(heard: "Unpause")?.command == .play)
+        #expect(Self.onTheMac.command(heard: "un pause")?.command == .play)
+        #expect(Self.onTheMac.command(heard: "Unpause")?.command == .play)
     }
 }
 
@@ -22,18 +25,21 @@ extension VoiceCommandsTests {
         ("trash", .trash), ("trash video", .trash),
         ("lock", .lock), ("lock video", .lock),
         ("unlock", .unlock), ("unlock video", .unlock),
-        ("pause", .pause), ("omni pause", .pause), ("stop", .pause),
+        ("pause", .pause), ("omni pause", .pause), ("stop", .pause), ("relief omni pause", .pause),
         ("play", .play), ("resume", .play), ("un pause", .play), ("omni play", .play),
         ("action loop", .loop(.action)), ("loop action", .loop(.action)), ("loop actions", .loop(.action)),
         ("loop scene", .loop(.action)), ("loop scenes", .loop(.action)), ("lock seed", .loop(.action)),
         ("seed loop", .loop(.seed)), ("loop seed", .loop(.seed)), ("loop seeds", .loop(.seed)),
         ("lock type", .loop(.seed)),
         ("end loop", .loop(.all)), ("no loop", .loop(.all)), ("loop off", .loop(.all)),
+        ("no filter", .noFilter), ("filter off", .noFilter), ("clear filter", .noFilter),
+        ("show everything", .noFilter),
+        ("lock action", .actionOnScreen), ("action lock", .actionOnScreen), ("filter", .actionOnScreen),
         ("latest", .latest), ("shuffle", .shuffle),
         ("favorites", .favorites(true)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
-        ("clips only", .types(VideoType.clips)), ("full only", .types([.fullLength])),
-        ("clips and full", .types(VideoType.clips.union([.fullLength]))),
-        ("full and clips", .types(VideoType.clips.union([.fullLength]))),
+        ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
+        ("clips and full", .lengths(VideoType.clips.union([.fullLength]))),
+        ("full and clips", .lengths(VideoType.clips.union([.fullLength]))),
         ("portrait only", .shape(.portrait)), ("only portrait", .shape(.portrait)),
         ("landscape only", .shape(.landscape)), ("only landscape", .shape(.landscape)),
         ("voice off", .voiceOff), ("mic off", .voiceOff),
@@ -42,27 +48,51 @@ extension VoiceCommandsTests {
 
     @Test(arguments: funTimesWordsForWhatWarmGunDoes)
     func eachOfFunTimesWordsForSomethingWarmGunDoesDoesIt(phrase: String, command: VoiceCommand) {
-        #expect(VoiceCommands.command(heard: phrase) == HeardCommand(phrase: phrase, command: command))
+        #expect(Self.onTheMac.command(heard: phrase) == HeardCommand(phrase: phrase, command: command))
     }
 
     @Test func noPhraseIsHeardThatFunTimeDoesNotAlsoHear() {
-        #expect(Set(VoiceCommands.phrases.keys) == Set(Self.funTimesWordsForWhatWarmGunDoes.map(\.0)))
+        #expect(Set(Self.onTheMac.everyPhrase) == Set(Self.funTimesWordsForWhatWarmGunDoes.map(\.0)))
+    }
+}
+
+extension VoiceCommandsTests {
+    @Test func aPhoneTurnsItsOwnShapeAndCannotQuitSoItHearsNoWordsForEither() {
+        for phrase in ["portrait only", "only landscape", "quit"] {
+            #expect(Self.onThePhone.command(heard: phrase) == nil)
+        }
+        #expect(Self.onThePhone.command(heard: "next")?.command == .next)
+    }
+}
+
+extension VoiceCommandsTests {
+    @Test func anActionsNameOnItsOwnFiltersToThatAction() {
+        let vocabulary = VoiceVocabulary(labels: ["Dancing", "Hula Hoop"], screenTurns: false, quits: true)
+
+        #expect(vocabulary.command(heard: "dancing") == HeardCommand(phrase: "dancing", command: .onlyAction("Dancing")))
+        #expect(vocabulary.command(heard: "hula hoop")?.command == .onlyAction("Hula Hoop"))
+    }
+
+    @Test func anActionNamedLikeACommandKeepsTheCommand() {
+        let vocabulary = VoiceVocabulary(labels: ["Shuffle"], screenTurns: false, quits: true)
+
+        #expect(vocabulary.command(heard: "shuffle")?.command == .shuffle)
     }
 }
 
 extension VoiceCommandsTests {
     @Test func aCommandShowsOnScreenSpelledAsFunTimeShowsIt() {
-        #expect(VoiceCommands.command(heard: "unpause")?.shown == "unpause")
-        #expect(VoiceCommands.command(heard: "omni pause")?.shown == "omnipause")
-        #expect(VoiceCommands.command(heard: "omni play")?.shown == "omniplay")
-        #expect(VoiceCommands.command(heard: "next video")?.shown == "next video")
+        #expect(Self.onTheMac.command(heard: "unpause")?.shown == "unpause")
+        #expect(Self.onTheMac.command(heard: "omni pause")?.shown == "omnipause")
+        #expect(Self.onTheMac.command(heard: "relief omni pause")?.shown == "relief omnipause")
+        #expect(Self.onTheMac.command(heard: "next video")?.shown == "next video")
     }
 }
 
 extension VoiceCommandsTests {
     @Test func whilePausedOnlyPlayStopAndQuitAreHeard() {
         let heard = Self.funTimesWordsForWhatWarmGunDoes.map(\.0)
-            .filter { VoiceCommands.command(heard: $0)!.heardWhilePaused }
-        #expect(Set(heard) == ["play", "resume", "un pause", "omni play", "stop", "quit"])
+            .filter { Self.onTheMac.command(heard: $0)!.heardWhilePaused }
+        #expect(Set(heard) == ["play", "resume", "un pause", "omni play", "stop", "relief omni pause", "quit"])
     }
 }

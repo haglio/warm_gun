@@ -10,12 +10,11 @@ public struct VoiceHearing: Sendable {
 
     public enum Outcome: Equatable, Sendable {
         case figuring
-        case heard(HeardCommand, spokenAt: Double)
+        case heard(HeardCommand)
         case unrecognized(String)
     }
 
     private var words = ""
-    private var began = 0.0
     private var changed = 0.0
 
     public init() {}
@@ -26,15 +25,19 @@ public struct VoiceHearing: Sendable {
 
     public mutating func hear(_ heard: String, at moment: Double) -> Outcome? {
         let starting = words.isEmpty && !heard.isEmpty
-        if starting { began = moment }
         if heard != words { changed = moment }
         words = heard
         return starting ? .figuring : nil
     }
 
-    public mutating func settle(at moment: Double) -> Outcome? {
+    public mutating func settle(at moment: Double, in vocabulary: VoiceVocabulary) -> Outcome? {
         guard let settlesAt, moment >= settlesAt else { return nil }
+        return finish(in: vocabulary)
+    }
+
+    public mutating func finish(in vocabulary: VoiceVocabulary) -> Outcome? {
+        guard !words.isEmpty else { return nil }
         defer { words = "" }
-        return VoiceCommands.command(heard: words).map { .heard($0, spokenAt: began) } ?? .unrecognized(words)
+        return vocabulary.command(heard: words).map(Outcome.heard) ?? .unrecognized(words)
     }
 }
