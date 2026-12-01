@@ -1,0 +1,43 @@
+import Foundation
+
+public enum PressEnd: Equatable, Sendable {
+    case tap(TapAction)
+    case none
+}
+
+public struct HeldPress: Sendable {
+    public static let holdAfter: TimeInterval = 0.3
+
+    public let action: TapAction
+    private let holdsFrom: Date
+    private var becameAHold = false
+    private var spent = false
+
+    public init(action: TapAction, at: Date) {
+        self.action = action
+        holdsFrom = at.addingTimeInterval(Self.holdAfter)
+    }
+
+    public mutating func held(at now: Date) -> Double? {
+        guard !spent, let direction = Self.direction(of: action),
+              now >= holdsFrom else { return nil }
+        becameAHold = true
+        return direction * FastPlay.rate
+    }
+
+    public mutating func videoChanged() {
+        spent = becameAHold
+    }
+
+    public func released(at: Date) -> PressEnd {
+        becameAHold ? .none : .tap(action)
+    }
+
+    private static func direction(of action: TapAction) -> Double? {
+        switch action {
+        case .previous: -1
+        case .next: 1
+        case .trash, .lock, .center: nil
+        }
+    }
+}
