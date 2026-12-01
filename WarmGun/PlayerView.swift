@@ -412,7 +412,7 @@ private struct TapLayer: View {
                         }
                 )
                 .onChange(of: pressing) { lifted, pressed in
-                    if let lifted { onPress(lifted, .dropped) }
+                    if let lifted { dropAfterAnyRelease(lifted) }
                     if let pressed { onPress(pressed, .pressed) }
                 }
                 .simultaneousGesture(
@@ -436,6 +436,10 @@ private struct TapLayer: View {
     }
 
     private static let holdable: [TapAction] = [.previous, .next]
+
+    private func dropAfterAnyRelease(_ action: TapAction) {
+        DispatchQueue.main.async { onPress(action, .dropped) }
+    }
     private static let tapSlop = 10.0
 
     private func action(at point: CGPoint, in size: CGSize) -> TapAction {
