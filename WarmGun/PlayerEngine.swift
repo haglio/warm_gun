@@ -1,12 +1,14 @@
 import AVFoundation
 import Foundation
+import WarmGunKit
 
 @MainActor
 final class PlayerEngine {
     let player = AVQueuePlayer()
 
     var onAdvanced: ((URL) -> Void)?
-    var onProgress: ((Double) -> Void)?
+    var onProgress: ((_ seconds: Double, _ duration: Double) -> Void)?
+    var onFastPlayCut: (() -> Void)?
     var onFinished: (() -> Void)?
     var onBuffering: ((Bool) -> Void)?
     var onItemFailed: ((URL) -> Void)?
@@ -20,6 +22,8 @@ final class PlayerEngine {
     private var itemObservation: NSKeyValueObservation?
     private var rateObservation: NSKeyValueObservation?
     private var statusObservations: [NSKeyValueObservation] = []
+    private var fastRate: Double?
+    private var stepping: Task<Void, Never>?
 
     init() {
         Platform.configurePlaybackToMixWithOtherAudio()
@@ -29,7 +33,7 @@ final class PlayerEngine {
             guard let self, let item = self.player.currentItem else { return }
             let duration = item.duration.seconds
             guard duration.isFinite, duration > 0 else { return }
-            self.onProgress?(time.seconds / duration)
+            self.onProgress?(time.seconds, duration)
         }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] note in
             guard let self, let item = note.object as? AVPlayerItem else { return }
@@ -52,6 +56,7 @@ final class PlayerEngine {
     func show(current: URL, next: URL?, loop: Bool, autoplay: Bool = true) {
         self.loop = loop
         if currentURL != current {
+            cutFastPlay()
             player.removeAllItems()
             statusObservations.removeAll()
             insert(url: current)
@@ -75,7 +80,54 @@ final class PlayerEngine {
         player.play()
     }
 
+    func playFast(_ rate: Double) {
+        guard let item = player.currentItem else { return }
+        fastRate = rate
+        if rate > 0 ? item.canPlayFastForward : item.canPlayFastReverse {
+            player.rate = Float(rate)
+        } else {
+            jumpAlong(item, rate: rate)
+        }
+    }
+
+    func endFastPlay(paused: Bool) {
+        guard fastRate != nil else { return }
+        stopFastPlay()
+        paused ? player.pause() : player.play()
+    }
+
+    private func jumpAlong(_ item: AVPlayerItem, rate: Double) {
+        let tick = 0.125
+        player.pause()
+        stepping = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.player.currentItem === item else { return }
+                let duration = item.duration.seconds
+                guard duration.isFinite else { return }
+                let target = FastPlay.stepped(from: item.currentTime().seconds, rate: rate, after: tick, within: duration)
+                await item.seek(to: CMTime(seconds: target, preferredTimescale: 600),
+                                toleranceBefore: .zero, toleranceAfter: .zero)
+                self.onProgress?(target, duration)
+                try? await Task.sleep(for: .seconds(tick))
+            }
+        }
+    }
+
+    private func stopFastPlay() {
+        fastRate = nil
+        stepping?.cancel()
+        stepping = nil
+    }
+
+    private func cutFastPlay() {
+        guard fastRate != nil else { return }
+        stopFastPlay()
+        player.rate = 1
+        onFastPlayCut?()
+    }
+
     func clear() {
+        cutFastPlay()
         player.removeAllItems()
         statusObservations.removeAll()
         currentURL = nil
@@ -106,6 +158,8 @@ final class PlayerEngine {
 
     /// A late AVPlayerItem notification seeks a detached item, which is harmless.
     private func itemEnded(_ item: AVPlayerItem) {
+        if let fastRate, fastRate < 0 { return }
+        cutFastPlay()
         guard loop || stagedURL == nil else { return }
         if !loop { onFinished?() }
         item.seek(to: .zero, completionHandler: nil)
@@ -119,6 +173,7 @@ final class PlayerEngine {
 
     private func queueAdvanced(to item: AVPlayerItem) {
         guard let asset = item.asset as? AVURLAsset, asset.url == stagedURL else { return }
+        cutFastPlay()
         currentURL = stagedURL
         stagedURL = nil
         onAdvanced?(asset.url)

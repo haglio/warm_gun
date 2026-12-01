@@ -12,6 +12,11 @@ final class AppModel: ObservableObject {
         case failed
     }
 
+    struct FastPlayReadout: Equatable {
+        let backward: Bool
+        var text: String
+    }
+
     struct Message: Equatable {
         let id = UUID()
         let text: String
@@ -37,6 +42,9 @@ final class AppModel: ObservableObject {
     private var genauFlicksFolder: String?
     @Published private(set) var message: Message?
     @Published private(set) var paused = false
+    @Published private(set) var fastPlay: FastPlayReadout?
+    private var press: HeldPress?
+    private var holdTimer: Task<Void, Never>?
     /// AVPlayer's rate reads as playing through a big file's black first seconds; the layer does not.
     @Published private(set) var layerReady = false
     @Published private(set) var buffering = false
@@ -93,7 +101,8 @@ final class AppModel: ObservableObject {
         engine.onFinished = { [weak self] in self?.finished() }
         engine.onBuffering = { [weak self] stalled in self?.buffering(stalled) }
         Platform.observeRotation { [weak self] landscape in self?.deviceRotated(landscape: landscape) }
-        engine.onProgress = { [weak self] fraction in self?.progressed(fraction) }
+        engine.onProgress = { [weak self] seconds, duration in self?.progressed(seconds, of: duration) }
+        engine.onFastPlayCut = { [weak self] in self?.fastPlayCut() }
         engine.onItemFailed = { [weak self] url in self?.itemFailed(url) }
     }
 
@@ -503,6 +512,45 @@ final class AppModel: ObservableObject {
         sync()
     }
 
+    func pressBegan(_ action: TapAction) {
+        guard press == nil else { return }
+        let pressedAt = Date()
+        press = HeldPress(action: action, at: pressedAt)
+        holdTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(HeldPress.holdAfter))
+            guard !Task.isCancelled else { return }
+            self?.pressHeld()
+        }
+    }
+
+    func pressEnded(_ action: TapAction) {
+        guard let ended = press, ended.action == action else { return }
+        letGoOfThePress()
+        if case .tap(let action) = ended.released(at: Date()) { tap(action) }
+    }
+
+    private func letGoOfThePress() {
+        holdTimer?.cancel()
+        press = nil
+        fastPlay = nil
+        engine.endFastPlay(paused: paused)
+    }
+
+    private func pressHeld() {
+        guard var held = press, let rate = held.held(at: Date()), showing != nil else { return }
+        press = held
+        let time = player.currentTime().seconds
+        let duration = player.currentItem?.duration.seconds ?? .nan
+        fastPlay = FastPlayReadout(backward: rate < 0, text: FastPlay.readout(at: time, of: duration))
+        engine.playFast(rate)
+    }
+
+    private func fastPlayCut() {
+        press?.videoChanged()
+        fastPlay = nil
+        if paused { engine.pause() }
+    }
+
     func setLayerReady(_ ready: Bool) {
         if layerReady != ready { layerReady = ready }
     }
@@ -784,9 +832,10 @@ final class AppModel: ObservableObject {
         Task { await cache.remove([path]) }
     }
 
-    private func progressed(_ fraction: Double) {
+    private func progressed(_ seconds: Double, of duration: Double) {
+        fastPlay?.text = FastPlay.readout(at: seconds, of: duration)
         guard waitingFor == nil, let path = showing else { return }
-        for (event, eventPath) in tracker.sample(path: path, fraction: fraction, now: Date()) {
+        for (event, eventPath) in tracker.sample(path: path, fraction: seconds / duration, now: Date()) {
             journal(event.rawValue, eventPath)
         }
     }
@@ -796,6 +845,7 @@ final class AppModel: ObservableObject {
     }
 
     func steppedAside() {
+        letGoOfThePress()
         engine.pause()
         flushState()
         Task { await syncWithCloud() }

@@ -282,3 +282,52 @@ struct VideoSurface: NSViewRepresentable {
     }
 }
 #endif
+
+@MainActor
+final class HeldKeys {
+    #if os(macOS)
+    private var monitor: Any?
+
+    init(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) {
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
+            guard event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function]).isEmpty,
+                  let action = Self.action(of: event) else { return event }
+            if event.type == .keyUp {
+                onPress(action, false)
+            } else if !event.isARepeat {
+                onPress(action, true)
+            }
+            return nil
+        }
+    }
+
+    deinit {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+    }
+
+    private static func action(of event: NSEvent) -> TapAction? {
+        switch event.specialKey {
+        case .leftArrow?: return .previous
+        case .rightArrow?: return .next
+        default: break
+        }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "a": return .previous
+        case "d": return .next
+        default: return nil
+        }
+    }
+    #endif
+}
+
+extension Platform {
+    #if os(iOS)
+    static let holdsKeys = false
+    @MainActor static func watchHeldKeys(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) -> HeldKeys? { nil }
+    #else
+    static let holdsKeys = true
+    @MainActor static func watchHeldKeys(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) -> HeldKeys? {
+        HeldKeys(onPress)
+    }
+    #endif
+}
