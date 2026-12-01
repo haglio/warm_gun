@@ -1,5 +1,9 @@
 import Foundation
 
+public enum PressPhase: Sendable {
+    case pressed, released, dropped
+}
+
 public enum PressEnd: Equatable, Sendable {
     case tap(TapAction)
     case none
@@ -29,8 +33,8 @@ public struct HeldPress: Sendable {
         spent = becameAHold
     }
 
-    public func released(at: Date) -> PressEnd {
-        becameAHold ? .none : .tap(action)
+    public func ended(_ phase: PressPhase, at: Date) -> PressEnd {
+        phase == .released && !becameAHold ? .tap(action) : .none
     }
 
     private static func direction(of action: TapAction) -> Double? {

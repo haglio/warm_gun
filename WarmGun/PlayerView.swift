@@ -18,8 +18,8 @@ struct PlayerView: View {
                 TapLayer { action in
                     model.tap(action)
                     if showingControls { keepControlsAlive() }
-                } onPress: { action, down in
-                    down ? model.pressBegan(action) : model.pressEnded(action)
+                } onPress: { action, phase in
+                    model.press(action, phase)
                     if showingControls { keepControlsAlive() }
                 } onCenterTap: {
                     showingControls ? hideControls() : revealControls()
@@ -361,7 +361,7 @@ private struct KeyboardShortcuts: View {
         .unseen()
         .onAppear {
             heldKeys = Platform.watchHeldKeys { action, down in
-                down ? model.pressBegan(action) : model.pressEnded(action)
+                model.press(action, down ? .pressed : .released)
             }
         }
         .onDisappear { heldKeys = nil }
@@ -378,7 +378,7 @@ private struct KeyboardShortcuts: View {
 
 private struct TapLayer: View {
     let onAction: (TapAction) -> Void
-    let onPress: (TapAction, Bool) -> Void
+    let onPress: (TapAction, PressPhase) -> Void
     let onCenterTap: () -> Void
     let onCenterDoubleTap: () -> Void
     @State private var pendingCenter: Task<Void, Never>?
@@ -404,10 +404,16 @@ private struct TapLayer: View {
                             let action = action(at: drag.startLocation, in: geometry.size)
                             if Self.holdable.contains(action) { pressing = action }
                         }
+                        .onEnded { drag in
+                            let action = action(at: drag.startLocation, in: geometry.size)
+                            guard Self.holdable.contains(action) else { return }
+                            let swiped = hypot(drag.translation.width, drag.translation.height) > Self.tapSlop
+                            onPress(action, swiped ? .dropped : .released)
+                        }
                 )
-                .onChange(of: pressing) { released, pressed in
-                    if let released { onPress(released, false) }
-                    if let pressed { onPress(pressed, true) }
+                .onChange(of: pressing) { lifted, pressed in
+                    if let lifted { onPress(lifted, .dropped) }
+                    if let pressed { onPress(pressed, .pressed) }
                 }
                 .simultaneousGesture(
                     SpatialTapGesture()
@@ -430,6 +436,7 @@ private struct TapLayer: View {
     }
 
     private static let holdable: [TapAction] = [.previous, .next]
+    private static let tapSlop = 10.0
 
     private func action(at point: CGPoint, in size: CGSize) -> TapAction {
         TapZones.action(x: point.x, y: point.y, width: size.width, height: size.height)

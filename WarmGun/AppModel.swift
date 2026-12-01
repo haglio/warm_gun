@@ -43,7 +43,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var message: Message?
     @Published private(set) var paused = false
     @Published private(set) var fastPlay: FastPlayReadout?
-    private var press: HeldPress?
+    private var heldPress: HeldPress?
     private var holdTimer: Task<Void, Never>?
     /// AVPlayer's rate reads as playing through a big file's black first seconds; the layer does not.
     @Published private(set) var layerReady = false
@@ -512,10 +512,16 @@ final class AppModel: ObservableObject {
         sync()
     }
 
-    func pressBegan(_ action: TapAction) {
-        guard press == nil else { return }
-        let pressedAt = Date()
-        press = HeldPress(action: action, at: pressedAt)
+    func press(_ action: TapAction, _ phase: PressPhase) {
+        switch phase {
+        case .pressed: pressBegan(action)
+        case .released, .dropped: pressEnded(action, phase)
+        }
+    }
+
+    private func pressBegan(_ action: TapAction) {
+        guard heldPress == nil else { return }
+        heldPress = HeldPress(action: action, at: Date())
         holdTimer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(HeldPress.holdAfter))
             guard !Task.isCancelled else { return }
@@ -523,22 +529,22 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func pressEnded(_ action: TapAction) {
-        guard let ended = press, ended.action == action else { return }
+    private func pressEnded(_ action: TapAction, _ phase: PressPhase) {
+        guard let ended = heldPress, ended.action == action else { return }
         letGoOfThePress()
-        if case .tap(let action) = ended.released(at: Date()) { tap(action) }
+        if case .tap(let action) = ended.ended(phase, at: Date()) { tap(action) }
     }
 
     private func letGoOfThePress() {
         holdTimer?.cancel()
-        press = nil
+        heldPress = nil
         fastPlay = nil
         engine.endFastPlay(paused: paused)
     }
 
     private func pressHeld() {
-        guard var held = press, let rate = held.held(at: Date()), showing != nil else { return }
-        press = held
+        guard var held = heldPress, let rate = held.held(at: Date()), showing != nil else { return }
+        heldPress = held
         let time = player.currentTime().seconds
         let duration = player.currentItem?.duration.seconds ?? .nan
         fastPlay = FastPlayReadout(backward: rate < 0, text: FastPlay.readout(at: time, of: duration))
@@ -546,7 +552,7 @@ final class AppModel: ObservableObject {
     }
 
     private func fastPlayCut() {
-        press?.videoChanged()
+        heldPress?.videoChanged()
         fastPlay = nil
     }
 
