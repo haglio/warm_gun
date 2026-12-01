@@ -7,7 +7,7 @@ import Testing
 
     @Test func aQuickPressOfLeftOrRightIsStillPreviousOrNext() {
         let press = HeldPress(action: .next, at: start)
-        #expect(press.released(at: start.addingTimeInterval(0.1)) == .tap(.next))
+        #expect(press.ended(.released, at: start.addingTimeInterval(0.1)) == .tap(.next))
     }
 }
 
@@ -15,7 +15,7 @@ extension HeldPressTests {
     @Test func holdingRightPlaysForwardAtEightTimesAndLettingGoIsNoNext() {
         var press = HeldPress(action: .next, at: start)
         #expect(press.held(at: start.addingTimeInterval(HeldPress.holdAfter)) == 8)
-        #expect(press.released(at: start.addingTimeInterval(3)) == PressEnd.none)
+        #expect(press.ended(.released, at: start.addingTimeInterval(3)) == PressEnd.none)
     }
 }
 
@@ -30,7 +30,7 @@ extension HeldPressTests {
     @Test func aPressNotYetHeldLongEnoughStaysATap() {
         var press = HeldPress(action: .next, at: start)
         #expect(press.held(at: start.addingTimeInterval(HeldPress.holdAfter / 2)) == nil)
-        #expect(press.released(at: start.addingTimeInterval(HeldPress.holdAfter / 2)) == .tap(.next))
+        #expect(press.ended(.released, at: start.addingTimeInterval(HeldPress.holdAfter / 2)) == .tap(.next))
     }
 }
 
@@ -39,7 +39,7 @@ extension HeldPressTests {
         for action in [TapAction.trash, .lock, .center] {
             var press = HeldPress(action: action, at: start)
             #expect(press.held(at: start.addingTimeInterval(5)) == nil)
-            #expect(press.released(at: start.addingTimeInterval(5)) == .tap(action))
+            #expect(press.ended(.released, at: start.addingTimeInterval(5)) == .tap(action))
         }
     }
 }
@@ -50,6 +50,14 @@ extension HeldPressTests {
         _ = press.held(at: start.addingTimeInterval(1))
         press.videoChanged()
         #expect(press.held(at: start.addingTimeInterval(2)) == nil)
-        #expect(press.released(at: start.addingTimeInterval(3)) == PressEnd.none)
+        #expect(press.ended(.released, at: start.addingTimeInterval(3)) == PressEnd.none)
+    }
+}
+
+extension HeldPressTests {
+    @Test func aPressTheSystemTookAwayOrASwipeIsNoTap() {
+        let press = HeldPress(action: .previous, at: start)
+        #expect(press.ended(.dropped, at: start.addingTimeInterval(0.1)) == PressEnd.none)
+        #expect(press.ended(.released, at: start.addingTimeInterval(0.1)) == .tap(.previous))
     }
 }
