@@ -18,6 +18,9 @@ struct PlayerView: View {
                 TapLayer { action in
                     model.tap(action)
                     if showingControls { keepControlsAlive() }
+                } onPress: { action, down in
+                    down ? model.pressBegan(action) : model.pressEnded(action)
+                    if showingControls { keepControlsAlive() }
                 } onCenterTap: {
                     showingControls ? hideControls() : revealControls()
                 } onCenterDoubleTap: {
@@ -59,10 +62,13 @@ struct PlayerView: View {
                         if model.holding && (model.waitingFor != nil || model.streamRetrying != nil) {
                             pill { Image(systemName: "wifi.exclamationmark"); Text("pCloud can't be reached — retrying") }
                         }
+                        if let fastPlay = model.fastPlay {
+                            pill { Image(systemName: fastPlay.backward ? "backward.fill" : "forward.fill"); Text(fastPlay.text) }
+                        }
                         if model.session.locked {
                             pill { Image(systemName: "lock.fill"); Text("locked") }
                         }
-                        if model.paused && !showingControls {
+                        if model.paused && !showingControls && model.fastPlay == nil {
                             pill { Image(systemName: "pause.fill"); Text("paused") }
                         }
                     }
@@ -331,11 +337,14 @@ private struct ControlsOverlay: View {
 /// Buttons SwiftUI never draws, so each key equivalent has somewhere to land whatever is on screen.
 private struct KeyboardShortcuts: View {
     @EnvironmentObject private var model: AppModel
+    @State private var heldKeys: HeldKeys?
 
     var body: some View {
         Group {
-            gesture(.previous, .leftArrow, "a")
-            gesture(.next, .rightArrow, "d")
+            if !Platform.holdsKeys {
+                gesture(.previous, .leftArrow, "a")
+                gesture(.next, .rightArrow, "d")
+            }
             gesture(.trash, .upArrow, "w")
             gesture(.lock, .downArrow, "s")
             Button("Loop") { model.cycleLoop() }
@@ -350,6 +359,12 @@ private struct KeyboardShortcuts: View {
                 .keyboardShortcut("l", modifiers: [])
         }
         .unseen()
+        .onAppear {
+            heldKeys = Platform.watchHeldKeys { action, down in
+                down ? model.pressBegan(action) : model.pressEnded(action)
+            }
+        }
+        .onDisappear { heldKeys = nil }
     }
 
     @ViewBuilder
@@ -363,9 +378,11 @@ private struct KeyboardShortcuts: View {
 
 private struct TapLayer: View {
     let onAction: (TapAction) -> Void
+    let onPress: (TapAction, Bool) -> Void
     let onCenterTap: () -> Void
     let onCenterDoubleTap: () -> Void
     @State private var pendingCenter: Task<Void, Never>?
+    @State private var pressing: TapAction?
 
     var body: some View {
         GeometryReader { geometry in
@@ -381,9 +398,25 @@ private struct TapLayer: View {
                         }
                 )
                 .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            guard pressing == nil else { return }
+                            let action = action(at: drag.startLocation, in: geometry.size)
+                            guard Self.holdable.contains(action) else { return }
+                            pressing = action
+                            onPress(action, true)
+                        }
+                        .onEnded { _ in
+                            guard let action = pressing else { return }
+                            pressing = nil
+                            onPress(action, false)
+                        }
+                )
+                .simultaneousGesture(
                     SpatialTapGesture()
                         .onEnded { tap in
                             let action = action(at: tap.location, in: geometry.size)
+                            if Self.holdable.contains(action) { return }
                             if action == .center {
                                 pendingCenter?.cancel()
                                 pendingCenter = Task {
@@ -398,6 +431,8 @@ private struct TapLayer: View {
                 )
         }
     }
+
+    private static let holdable: [TapAction] = [.previous, .next]
 
     private func action(at point: CGPoint, in size: CGSize) -> TapAction {
         TapZones.action(x: point.x, y: point.y, width: size.width, height: size.height)

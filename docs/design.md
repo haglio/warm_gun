@@ -105,6 +105,13 @@ not alone.
   left third is previous, the right third next, and the middle column is
   trash above, lock below, and the controls in the center. Two taps in the
   center pause and play.
+- **Holding left or right plays fast**: a press of the left or right third,
+  or of the left, right, A or D key, held 0.3 seconds plays the video at
+  eight times its speed, backward on the left, with a pill at the top giving
+  where it is and how long it runs ("4:20 / 12:15"). Letting go plays on at
+  normal speed, or stays paused if it was paused, and is no previous or next.
+  A hold that runs off the end ends the video as playing would; one that
+  reaches the start waits there.
 - **The controls appear over the video** at a center tap, or when a
   pointer moves, and go six seconds after the last touch. Top left, Videos
   and Genau's flicks are one choice, never both, as Kino and Genau are in Fun
@@ -206,7 +213,8 @@ the App Sandbox with a container of its own.
   screen turn, hold the display awake, which journal file is mine, is the
   video in front — and never knows which machine answers.
 - **The keyboard is the desktop's.** The arrows mean what they mean on the
-  desktop satellite — left previous, right next, up trash, down lock — and
+  desktop satellite — left previous, right next, up trash, down lock, left
+  and right held playing fast — and
   WASD is the same four for the other hand; E steps the Loop control; space
   and Esc pause and play; P and L pick the library.
 - **Full screen on arrival.** The one window (a `Window` scene: no New
