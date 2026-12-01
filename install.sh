@@ -29,7 +29,10 @@ fi
 
 locked() {
   xcrun devicectl device info lockState --device "$DEVICE" --quiet --json-output - 2>/dev/null \
-    | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin)["result"]["passcodeRequired"] else 1)'
+    | python3 -c 'import json, sys
+try: unlocked = json.load(sys.stdin)["result"]["passcodeRequired"] is False
+except (ValueError, KeyError): unlocked = False
+sys.exit(1 if unlocked else 0)'
 }
 if locked; then
   echo "Unlock the iPhone to install. Waiting..." >&2

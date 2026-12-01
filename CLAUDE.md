@@ -51,6 +51,12 @@ for an unlock; ask for one only when it prints that it is waiting. Until that ha
 say so rather than reporting it landed. If you need the phone, **ask for it**;
 never verify around its absence when the change is about device behavior.
 
+## The Mac app
+
+`./install_mac.sh` in the production checkout replaces `~/Applications/Warm Gun.app`; in a
+worktree it builds a preview that runs from the worktree beside production, never replacing it,
+with the same bundle id and so the same login, settings and journal.
+
 ## The library is sacred
 
 - Never write into the real library or the real pCloud account from
