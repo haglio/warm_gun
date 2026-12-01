@@ -39,17 +39,12 @@ public struct GalleryRecords: Sendable {
     private static func libraryPathOf(_ video: String, libraryPath: String, genauFlicksFolder: String?) -> String? {
         if video.hasPrefix(LibraryPaths.genauPrefix) {
             let inner = String(video.dropFirst(LibraryPaths.genauPrefix.count))
-            guard isUnderAnAIFolder(inner), let folder = genauFlicksFolder,
+            guard LibraryPaths.isUnderAnAIFolder(inner), let folder = genauFlicksFolder,
                   let genau = LibraryPaths.genauPath(forLibrary: libraryPath) else { return nil }
             return genau + "/" + folder + "/" + inner
         }
         guard let kino = LibraryPaths.kinoPath(forLibrary: libraryPath),
               let upscale = LibraryPaths.upscalePath(forOriginal: video) else { return nil }
         return kino + "/" + upscale
-    }
-
-    private static func isUnderAnAIFolder(_ path: String) -> Bool {
-        let folders = path.split(separator: "/")
-        return zip(folders, folders.dropFirst()).contains { $0 == "2D" && $1 == "AI" }
     }
 }

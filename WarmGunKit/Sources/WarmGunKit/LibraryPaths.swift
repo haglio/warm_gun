@@ -16,7 +16,7 @@ public enum LibraryPaths {
 
     public static func parseOriginal(_ path: String) -> Original? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 4, parts[0] == "1_sorted",
+        guard parts.count == 4, parts[0] == sortedFolder,
               let shape = VideoShape(rawValue: parts[2]) else { return nil }
         let file = parts[3]
         guard let dot = file.lastIndex(of: "."), dot != file.startIndex else { return nil }
@@ -63,7 +63,7 @@ public enum LibraryPaths {
         guard entry.isfolder else { return }
         let children = entry.contents ?? []
         let names = Set(children.filter(\.isfolder).map(\.name))
-        if names.contains("0_inbox") && names.contains("1_sorted") {
+        if names.contains("0_inbox") && names.contains(sortedFolder) {
             candidates.append(path.isEmpty ? "/" : path)
         }
         for child in children where child.isfolder {
@@ -116,10 +116,19 @@ public enum LibraryPaths {
 
     public static let nonAIPrefix = "non_AI/"
 
-    public static let sortedPrefix = "1_sorted/"
+    public static let sortedFolder = "1_sorted"
+
+    public static let sortedPrefix = sortedFolder + "/"
 
     public static func isAI(_ videoPath: String) -> Bool {
-        videoPath.hasPrefix(sortedPrefix) || videoPath.hasPrefix(genauFlatPrefix + "AI/")
+        videoPath.hasPrefix(sortedPrefix)
+            || (videoPath.hasPrefix(genauPrefix) && isUnderAnAIFolder(String(videoPath.dropFirst(genauPrefix.count))))
+    }
+
+    public static func isUnderAnAIFolder(_ path: String) -> Bool {
+        let folders = path.split(separator: "/")
+        let ai = kinoUpscalesFolder.split(separator: "/")
+        return folders.indices.contains { folders[$0...].starts(with: ai) }
     }
 
     public static func metadataRoot(forLibrary libraryPath: String) -> String? {
