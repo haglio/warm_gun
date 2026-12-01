@@ -542,13 +542,12 @@ final class AppModel: ObservableObject {
         let time = player.currentTime().seconds
         let duration = player.currentItem?.duration.seconds ?? .nan
         fastPlay = FastPlayReadout(backward: rate < 0, text: FastPlay.readout(at: time, of: duration))
-        engine.playFast(rate)
+        engine.playFast(rate, paused: paused)
     }
 
     private func fastPlayCut() {
         press?.videoChanged()
         fastPlay = nil
-        if paused { engine.pause() }
     }
 
     func setLayerReady(_ ready: Bool) {

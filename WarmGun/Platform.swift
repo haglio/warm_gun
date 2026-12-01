@@ -290,10 +290,11 @@ final class HeldKeys {
 
     init(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) {
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
-            guard event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function]).isEmpty,
-                  let action = Self.action(of: event) else { return event }
+            guard let action = Self.action(of: event) else { return event }
             if event.type == .keyUp {
                 onPress(action, false)
+            } else if !event.modifierFlags.isDisjoint(with: [.command, .control, .option]) {
+                return event
             } else if !event.isARepeat {
                 onPress(action, true)
             }
