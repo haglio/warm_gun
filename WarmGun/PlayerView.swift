@@ -382,7 +382,7 @@ private struct TapLayer: View {
     let onCenterTap: () -> Void
     let onCenterDoubleTap: () -> Void
     @State private var pendingCenter: Task<Void, Never>?
-    @State private var pressing: TapAction?
+    @GestureState private var pressing: TapAction?
 
     var body: some View {
         GeometryReader { geometry in
@@ -399,19 +399,16 @@ private struct TapLayer: View {
                 )
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
+                        .updating($pressing) { drag, pressing, _ in
                             guard pressing == nil else { return }
                             let action = action(at: drag.startLocation, in: geometry.size)
-                            guard Self.holdable.contains(action) else { return }
-                            pressing = action
-                            onPress(action, true)
-                        }
-                        .onEnded { _ in
-                            guard let action = pressing else { return }
-                            pressing = nil
-                            onPress(action, false)
+                            if Self.holdable.contains(action) { pressing = action }
                         }
                 )
+                .onChange(of: pressing) { released, pressed in
+                    if let released { onPress(released, false) }
+                    if let pressed { onPress(pressed, true) }
+                }
                 .simultaneousGesture(
                     SpatialTapGesture()
                         .onEnded { tap in

@@ -22,8 +22,13 @@ final class PlayerEngine {
     private var itemObservation: NSKeyValueObservation?
     private var rateObservation: NSKeyValueObservation?
     private var statusObservations: [NSKeyValueObservation] = []
-    private var fastRate: Double?
-    private var stepping: Task<Void, Never>?
+    private var fast: FastHold?
+    private var driving: Task<Void, Never>?
+
+    private struct FastHold {
+        let rate: Double
+        let paused: Bool
+    }
 
     init() {
         Platform.configurePlaybackToMixWithOtherAudio()
@@ -64,7 +69,7 @@ final class PlayerEngine {
             stagedURL = nil
         }
         stage(next)
-        if autoplay { player.play() }
+        if autoplay && fast == nil { player.play() }
     }
 
     func pause() {
@@ -80,49 +85,58 @@ final class PlayerEngine {
         player.play()
     }
 
-    func playFast(_ rate: Double) {
+    func playFast(_ rate: Double, paused: Bool) {
         guard let item = player.currentItem else { return }
-        fastRate = rate
-        if rate > 0 ? item.canPlayFastForward : item.canPlayFastReverse {
-            player.rate = Float(rate)
-        } else {
-            jumpAlong(item, rate: rate)
-        }
+        fast = FastHold(rate: rate, paused: paused)
+        player.actionAtItemEnd = endAction(staging: stagedURL)
+        driving = Task { [weak self] in await self?.drive(item, rate: rate) }
     }
 
     func endFastPlay(paused: Bool) {
-        guard fastRate != nil else { return }
+        guard fast != nil else { return }
         stopFastPlay()
         paused ? player.pause() : player.play()
     }
 
-    private func jumpAlong(_ item: AVPlayerItem, rate: Double) {
-        let tick = 0.125
-        player.pause()
-        stepping = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self, self.player.currentItem === item else { return }
-                let duration = item.duration.seconds
-                guard duration.isFinite else { return }
-                let target = FastPlay.stepped(from: item.currentTime().seconds, rate: rate, after: tick, within: duration)
-                await item.seek(to: CMTime(seconds: target, preferredTimescale: 600),
-                                toleranceBefore: .zero, toleranceAfter: .zero)
-                self.onProgress?(target, duration)
-                try? await Task.sleep(for: .seconds(tick))
+    private func drive(_ item: AVPlayerItem, rate: Double) async {
+        let clock = ContinuousClock()
+        var last = clock.now
+        while !Task.isCancelled, player.currentItem === item {
+            let ready = item.status == .readyToPlay
+            if ready, rate > 0 ? item.canPlayFastForward : item.canPlayFastReverse {
+                player.rate = Float(rate)
+                return
             }
+            let now = clock.now
+            let elapsed = (now - last) / .seconds(1)
+            last = now
+            let duration = item.duration.seconds
+            if ready, duration.isFinite {
+                player.pause()
+                let target = FastPlay.stepped(from: item.currentTime().seconds, rate: rate, after: elapsed, within: duration)
+                if rate > 0, target >= duration {
+                    player.rate = 1
+                    return
+                }
+                let slack = CMTime(seconds: 0.25, preferredTimescale: 600)
+                await item.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: slack, toleranceAfter: slack)
+                onProgress?(target, duration)
+            }
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
 
     private func stopFastPlay() {
-        fastRate = nil
-        stepping?.cancel()
-        stepping = nil
+        fast = nil
+        driving?.cancel()
+        driving = nil
+        player.actionAtItemEnd = endAction(staging: stagedURL)
     }
 
     private func cutFastPlay() {
-        guard fastRate != nil else { return }
+        guard let cut = fast else { return }
         stopFastPlay()
-        player.rate = 1
+        if cut.paused { player.pause() } else { player.rate = 1 }
         onFastPlayCut?()
     }
 
@@ -144,10 +158,14 @@ final class PlayerEngine {
         player.insert(item, after: player.items().last)
     }
 
+    /// AVQueuePlayer counts reaching the start backward as an end, and an end with nothing staged empties the queue.
+    private func endAction(staging next: URL?) -> AVPlayer.ActionAtItemEnd {
+        next == nil || (fast?.rate ?? 0) < 0 ? .none : .advance
+    }
+
     private func stage(_ next: URL?) {
         let wanted = loop ? nil : next
-        // With nothing staged, AVQueuePlayer would advance off its only item into a black empty queue.
-        player.actionAtItemEnd = wanted == nil ? .none : .advance
+        player.actionAtItemEnd = endAction(staging: wanted)
         guard stagedURL != wanted else { return }
         for item in player.items().dropFirst() { player.remove(item) }
         stagedURL = wanted
@@ -158,12 +176,13 @@ final class PlayerEngine {
 
     /// A late AVPlayerItem notification seeks a detached item, which is harmless.
     private func itemEnded(_ item: AVPlayerItem) {
-        if let fastRate, fastRate < 0 { return }
+        if let fast, fast.rate < 0 { return }
+        let paused = fast?.paused ?? false
         cutFastPlay()
         guard loop || stagedURL == nil else { return }
         if !loop { onFinished?() }
         item.seek(to: .zero, completionHandler: nil)
-        player.play()
+        if !paused { player.play() }
     }
 
     private func itemFailed(_ item: AVPlayerItem) {
