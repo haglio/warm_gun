@@ -144,7 +144,7 @@ public enum PlaylistBuilder {
                                         _ recorded: String?,
                                         _ overlay: ContentOverlay, _ labels: [String]) -> Bool {
         let type = VideoType.classify(video, recorded: recorded, overlay: overlay)
-        let gated = video.path.hasPrefix("1_sorted/")
+        let gated = video.path.hasPrefix(LibraryPaths.sortedPrefix)
         if labels.contains(where: options.disabledActions.contains) {
             return false
         }
