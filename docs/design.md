@@ -136,9 +136,11 @@ not alone.
 - **Fun Time's words, for what Warm Gun does.** `VoiceVocabulary` holds
   Fun Time's own phrases for next, previous, trash, lock and unlock (each
   with "video" after it too); pause, play, stop and relief omnipause; the
-  action and seed loops and their end; an action's name on its own, "lock
+  action and seed loops and their end; "kino" and "genau" for Videos and
+  the flicks, as Fun Time's modes; an action's name on its own, "lock
   action" and "filter" for the action on screen, and "no filter"; latest,
-  shuffle, favorites on and off; clips only, full only, clips and full;
+  shuffle, favorites on and off; clips only, full only, clips and full
+  (which narrow the non-AI videos, as those buttons do);
   voice off. The Mac also hears portrait only, landscape only and quit,
   which the phone, whose shape turns with it and which cannot quit, does
   not. Fun Time's words for the OSR2, VR, sound and its modes have nothing

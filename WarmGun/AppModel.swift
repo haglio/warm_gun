@@ -715,6 +715,7 @@ final class AppModel: ObservableObject {
             filters.disabledActions = Set(labelNames).subtracting(onScreen)
         case .onlyAction(let label): filters.disabledActions = Set(labelNames).subtracting([label])
         case .noFilter: filters.disabledActions = []
+        case .flicks(let flicks): filters.flicks = flicks
         case .latest: filters.latest = true
         case .shuffle: filters.latest = false
         case .favorites(let only): filters.favoritesOnly = only

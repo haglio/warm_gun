@@ -35,6 +35,8 @@ extension VoiceCommandsTests {
         ("no filter", .noFilter), ("filter off", .noFilter), ("clear filter", .noFilter),
         ("show everything", .noFilter),
         ("lock action", .actionOnScreen), ("action lock", .actionOnScreen), ("filter", .actionOnScreen),
+        ("kino", .flicks(false)), ("kino mode", .flicks(false)),
+        ("genau", .flicks(true)), ("genau mode", .flicks(true)), ("go now", .flicks(true)), ("go now mode", .flicks(true)),
         ("latest", .latest), ("shuffle", .shuffle),
         ("favorites", .favorites(true)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
         ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
@@ -86,6 +88,7 @@ extension VoiceCommandsTests {
         #expect(Self.onTheMac.command(heard: "omni pause")?.shown == "omnipause")
         #expect(Self.onTheMac.command(heard: "relief omni pause")?.shown == "relief omnipause")
         #expect(Self.onTheMac.command(heard: "next video")?.shown == "next video")
+        #expect(Self.onTheMac.command(heard: "go now mode")?.shown == "genau mode")
     }
 }
 
