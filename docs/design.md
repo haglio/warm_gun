@@ -87,7 +87,7 @@ not alone.
 - **The player holds two videos**, the one on screen and the one staged
   after it, the same two-entry window the desktop satellite keeps in mpv,
   so auto-advance is a roll-on. Navigating to a video not yet on disk keeps
-  the old picture looping under a spinner; a change of filters clears it,
+  the old video looping under a spinner; a change of filters clears it,
   so the switch is seen to land.
 - **A video that will not come, or a scene whose stream link will not come, is
   stepped past only on its third refusal**,
@@ -103,7 +103,7 @@ not alone.
   left third is previous, the right third next, and the middle column is
   trash above, lock below, and the controls in the center. Two taps in the
   center pause and play.
-- **The controls appear over the picture** at a center tap, or when a
+- **The controls appear over the video** at a center tap, or when a
   pointer moves, and go six seconds after the last touch. Top left, Videos
   and Genau's flicks are one choice, never both, as Kino and Genau are in Fun
   Time; under them AI and Non-AI take either kind in and out; and only for
@@ -202,7 +202,7 @@ the App Sandbox with a container of its own.
   AppKit import lives in `WarmGun/Platform.swift`; a coupling gate counts
   them anywhere else. The app above it asks one vocabulary — does the
   screen turn, hold the display awake, which journal file is mine, is the
-  picture in front — and never knows which machine answers.
+  video in front — and never knows which machine answers.
 - **The keyboard is the desktop's.** The arrows mean what they mean on the
   desktop satellite — left previous, right next, up trash, down lock — and
   WASD is the same four for the other hand; E steps the Loop control; space
@@ -212,7 +212,7 @@ the App Sandbox with a container of its own.
   whole screen the first time it becomes key after the player appears, once,
   so leaving full screen by hand sticks. A fresh install opens on the
   landscape library, the shape of the screen.
-- **Stepping aside pauses the picture.** A Mac app is never suspended, so
+- **Stepping aside pauses the video.** A Mac app is never suspended, so
   the run would play on minimized, covered or on another Space and book
   completions nobody watched. Both machines keep one fact, `Presence` — on
   the phone "not in the background", on the Mac "active and a window
