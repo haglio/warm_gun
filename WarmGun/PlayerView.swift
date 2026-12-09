@@ -203,7 +203,7 @@ private struct ControlsOverlay: View {
                 onAnyInteraction()
                 model.togglePause()
             }
-            iconButton("mic.fill", lit: model.listening) {
+            iconButton("mic.fill", lit: model.listening, litColor: .blue) {
                 onAnyInteraction()
                 model.toggleVoice()
             }
@@ -301,13 +301,14 @@ private struct ControlsOverlay: View {
     }
 
     private func iconButton(_ systemName: String, large: Bool = false, lit: Bool = false,
+                            litColor: Color = Color.accentColor.opacity(0.4),
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(large ? .title : .title3)
                 .foregroundStyle(.white)
                 .padding(large ? 18 : 13)
-                .background(lit ? Color.accentColor.opacity(0.4) : Color.black.opacity(0.45), in: Circle())
+                .background(lit ? litColor : Color.black.opacity(0.45), in: Circle())
         }
         .buttonStyle(.plain)
     }

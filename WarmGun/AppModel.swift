@@ -592,7 +592,9 @@ final class AppModel: ObservableObject {
 
     private func startListening() async {
         defer { voiceStarting = false }
-        guard await VoiceListener.allowed() else {
+        let allowed = await VoiceListener.allowed()
+        noteForVoice(allowed ? "the microphone and speech recognition are allowed" : "permission refused")
+        guard allowed else {
             flash("Voice needs the microphone — allow it in Settings", favorite: false)
             return
         }
@@ -613,10 +615,27 @@ final class AppModel: ObservableObject {
     private func listen() -> Bool {
         listener.start(phrases: vocabulary.everyPhrase,
                        onWords: { [weak self] words, finished in self?.heard(words, finished: finished) },
-                       onGivingUp: { [weak self] why in self?.voiceGaveUp(why) })
+                       onGivingUp: { [weak self] why in self?.voiceGaveUp(why) },
+                       onTrouble: { [weak self] line in self?.noteForVoice(line) })
+    }
+
+    private var voiceLogURL: URL { stateDirectory.appendingPathComponent("voice-log.txt") }
+
+    private func noteForVoice(_ line: String) {
+        let stamped = "\(Date().ISO8601Format()) \(line)\n"
+        let size = (try? FileManager.default.attributesOfItem(atPath: voiceLogURL.path)[.size] as? Int) ?? 0
+        if size > 200_000 { try? FileManager.default.removeItem(at: voiceLogURL) }
+        if let handle = try? FileHandle(forWritingTo: voiceLogURL) {
+            handle.seekToEndOfFile()
+            handle.write(Data(stamped.utf8))
+            try? handle.close()
+        } else {
+            try? Data(stamped.utf8).write(to: voiceLogURL)
+        }
     }
 
     private func voiceGaveUp(_ why: VoiceListener.GivingUp) {
+        noteForVoice("gave up: \(why)")
         stopListening()
         switch why {
         case .recognizerSilent: flash("Voice stopped — the speech recognizer isn't answering", favorite: false)

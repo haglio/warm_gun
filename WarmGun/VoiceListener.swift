@@ -17,6 +17,7 @@ final class VoiceListener {
     private var phrases: [String] = []
     private var onWords: (String, Bool) -> Void = { _, _ in }
     private var onGivingUp: (GivingUp) -> Void = { _ in }
+    private var onTrouble: (String) -> Void = { _ in }
     private var running = false
     private var quickFailures = 0
     private var audioWatchers: [NSObjectProtocol] = []
@@ -29,9 +30,13 @@ final class VoiceListener {
     }
 
     func start(phrases: [String], onWords: @escaping (_ words: String, _ finished: Bool) -> Void,
-               onGivingUp: @escaping (GivingUp) -> Void) -> Bool {
+               onGivingUp: @escaping (GivingUp) -> Void, onTrouble: @escaping (String) -> Void) -> Bool {
         if running { return true }
-        guard let recognizer, recognizer.isAvailable else { return false }
+        self.onTrouble = onTrouble
+        guard let recognizer, recognizer.isAvailable else {
+            onTrouble("the speech recognizer is unavailable")
+            return false
+        }
         self.phrases = phrases
         self.onWords = onWords
         self.onGivingUp = onGivingUp
@@ -72,8 +77,10 @@ final class VoiceListener {
             let words = result?.bestTranscription.formattedString
             let ended = error != nil || result?.isFinal == true
             let failedAtOnce = error != nil && (words ?? "").isEmpty && Date().timeIntervalSince(began) < 1
+            let trouble = (error as NSError?).map { "the recognizer ended: \($0.domain) \($0.code)" }
             Task { @MainActor in
                 guard let self, self.feed.isFeeding(request) else { return }
+                if let trouble { self.onTrouble(trouble) }
                 if words != nil || ended { self.onWords(words ?? "", ended) }
                 if ended { await self.beginAgain(after: request, failedAtOnce: failedAtOnce) }
             }
@@ -92,7 +99,11 @@ final class VoiceListener {
         let input = engine.inputNode
         cancelTheVideosOwnSound(on: input)
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { return false }
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            onTrouble("the microphone has no format: \(format)")
+            return false
+        }
+        onTrouble("listening at \(format)")
         let feed = feed
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in feed.append(buffer) }
         engine.prepare()
@@ -100,6 +111,7 @@ final class VoiceListener {
             try engine.start()
             return true
         } catch {
+            onTrouble("the microphone would not start: \(error)")
             input.removeTap(onBus: 0)
             return false
         }
@@ -149,6 +161,18 @@ private final class RequestFeed: @unchecked Sendable {
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {
-        lock.withLock { request?.append(buffer) }
+        let voice = Self.firstChannel(of: buffer)
+        lock.withLock { request?.append(voice) }
+    }
+
+    private static func firstChannel(of buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer {
+        guard buffer.format.channelCount > 1, let samples = buffer.floatChannelData,
+              let mono = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: buffer.format.sampleRate,
+                                       channels: 1, interleaved: false),
+              let voice = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength),
+              let into = voice.floatChannelData else { return buffer }
+        voice.frameLength = buffer.frameLength
+        into[0].update(from: samples[0], count: Int(buffer.frameLength))
+        return voice
     }
 }
