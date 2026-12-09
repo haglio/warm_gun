@@ -33,3 +33,25 @@ extension FastPlayTests {
         #expect(FastPlay.stepped(from: 734, rate: 8, after: 0.25, within: 735) == 735)
     }
 }
+
+extension FastPlayTests {
+    @Test func aPlayerThatGaveUpOnPlayingFastIsToldToAgain() {
+        #expect(FastPlay.move(ready: true, canPlayFast: true, playingAt: 0, wanted: -8, from: 100) == .play)
+        #expect(FastPlay.move(ready: true, canPlayFast: true, playingAt: -8, wanted: -8, from: 100) == .keepGoing)
+    }
+}
+
+extension FastPlayTests {
+    @Test func aVideoThatCannotPlayFastStepsAndOneNotReadyWaits() {
+        #expect(FastPlay.move(ready: true, canPlayFast: false, playingAt: 0, wanted: -8, from: 100) == .step)
+        #expect(FastPlay.move(ready: false, canPlayFast: true, playingAt: 0, wanted: -8, from: 100) == .keepGoing)
+    }
+}
+
+extension FastPlayTests {
+    @Test func playingBackFastThatReachedTheStartWaitsThere() {
+        #expect(FastPlay.move(ready: true, canPlayFast: true, playingAt: -8, wanted: -8, from: -0.4) == .waitAtStart)
+        #expect(FastPlay.move(ready: true, canPlayFast: true, playingAt: 0, wanted: -8, from: 0) == .keepGoing)
+        #expect(FastPlay.move(ready: true, canPlayFast: true, playingAt: 0, wanted: 8, from: 0) == .play)
+    }
+}
