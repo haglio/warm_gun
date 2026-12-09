@@ -76,7 +76,7 @@ public struct VoiceVocabulary: Sendable {
         say(.press(.length(VideoType.clips)), "clips")
         say(.press(.length([.fullLength])), "full")
         say(.loop(.all), "all")
-        say(.loop(.single), "one", "1")
+        say(.loop(.single), "loop one", "loop 1")
         say(.loop(.action), "action")
         say(.loop(.seed), "seed")
         say(.latest, "latest")

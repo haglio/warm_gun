@@ -42,7 +42,7 @@ extension VoiceCommandsTests {
         ("good night", .flicks(true)), ("good night mode", .flicks(true)),
         ("videos", .flicks(false)),
         ("ai", .press(.ai)), ("non ai", .press(.nonAI)), ("clips", .press(.length(VideoType.clips))), ("full", .press(.length([.fullLength]))),
-        ("all", .loop(.all)), ("one", .loop(.single)), ("1", .loop(.single)),
+        ("all", .loop(.all)), ("loop one", .loop(.single)), ("loop 1", .loop(.single)),
         ("action", .loop(.action)), ("seed", .loop(.seed)),
         ("portrait", .shape(.portrait)), ("landscape", .shape(.landscape)),
         ("latest", .latest), ("shuffle", .shuffle),

@@ -146,7 +146,7 @@ not alone.
   not. Fun Time's words for the OSR2, VR, sound and its modes have nothing
   to act on here.
 - **Every button answers to its own label**, said aloud: Videos and the
-  flicks button (by the word it shows), AI, Non-AI, Clips, Full, All, 1,
+  flicks button (by the word it shows), AI, Non-AI, Clips, Full, All, "loop one" for 1,
   Action, Seed and, on the Mac, Portrait and Landscape; Shuffle, Latest,
   Favorites and the action buttons already had Fun Time's words. A label
   that toggles its button toggles it by voice too.
