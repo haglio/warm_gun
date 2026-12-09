@@ -107,7 +107,8 @@ not alone.
   center pause and play.
 - **Holding left or right plays fast**: a press of the left or right third,
   or of the left, right, A or D key, held 0.3 seconds plays the video at
-  eight times its speed, backward on the left, with a pill at the top giving
+  eight times its speed, doubling every two seconds held up to sixty-four
+  times, backward on the left, with a pill at the top giving
   where it is and how long it runs ("4:20 / 12:15"). Letting go plays on at
   normal speed, or stays paused if it was paused, and is no previous or next.
   A hold that runs off the end ends the video as playing would; one that

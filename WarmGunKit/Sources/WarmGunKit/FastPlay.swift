@@ -1,7 +1,13 @@
 import Foundation
 
 public enum FastPlay {
-    public static let rate = 8.0
+    private static let startRate = 8.0
+    private static let doublesEvery: TimeInterval = 2
+    private static let doublings = 3.0
+
+    public static func rate(heldFor seconds: TimeInterval) -> Double {
+        startRate * pow(2, min((seconds / doublesEvery).rounded(.down), doublings))
+    }
 
     public enum Move: Equatable, Sendable {
         case keepGoing, play, step, waitAtStart

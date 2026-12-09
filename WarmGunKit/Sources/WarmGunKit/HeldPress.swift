@@ -26,7 +26,7 @@ public struct HeldPress: Sendable {
         guard !spent, let direction = Self.direction(of: action),
               now >= holdsFrom else { return nil }
         becameAHold = true
-        return direction * FastPlay.rate
+        return direction * FastPlay.rate(heldFor: 0)
     }
 
     public mutating func videoChanged() {
