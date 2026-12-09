@@ -36,7 +36,7 @@ enum Platform {
     /// AVAudioSession's default solo-ambient category pauses other audio the moment playback starts.
     static func configurePlaybackToMixWithOtherAudio() {
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         #endif
     }
 
