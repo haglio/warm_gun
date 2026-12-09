@@ -1,7 +1,7 @@
 # Warm Gun — the phone satellite
 
 Warm Gun does what one of Fun Time's Satellite Funestras does — an endless,
-silent, auto-advancing run of the library's videos with four gestures — on an
+auto-advancing run of the library's videos with four gestures — on an
 iPhone away from home, and on the owner's Mac. No OSR2, no voice, no
 dashboard. This file holds the decisions in force; change one with the owner,
 not alone.
@@ -94,8 +94,9 @@ not alone.
   and after five such skips in a row the run holds and keeps retrying: a
   dead network must not sprint it silently through the playlist. A video the
   player refuses outright leaves the disk and is skipped.
-- **The video is muted and mixes with other audio**, so it never pauses
-  what else the phone is playing.
+- **The video plays with its sound and mixes with other audio**, so it never
+  pauses what else the phone is playing; the device's own volume buttons are
+  its only volume control, with none in the app.
 
 ## Gestures and the controls
 

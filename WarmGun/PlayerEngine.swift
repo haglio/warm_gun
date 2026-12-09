@@ -22,10 +22,9 @@ final class PlayerEngine {
     private var statusObservations: [NSKeyValueObservation] = []
 
     init() {
-        Platform.configureSilentPlayback()
+        Platform.configurePlaybackToMixWithOtherAudio()
         player.automaticallyWaitsToMinimizeStalling = false
         player.actionAtItemEnd = .advance
-        player.isMuted = true
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] time in
             guard let self, let item = self.player.currentItem else { return }
             let duration = item.duration.seconds
