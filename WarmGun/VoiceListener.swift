@@ -5,7 +5,7 @@ import Speech
 @MainActor
 final class VoiceListener {
     enum GivingUp {
-        case recognizerSilent, microphoneGone
+        case recognizerSilent, microphoneGone, dictationOff
     }
 
     private static let quickFailuresBeforeGivingUp = 5
@@ -78,9 +78,11 @@ final class VoiceListener {
             let ended = error != nil || result?.isFinal == true
             let failedAtOnce = error != nil && (words ?? "").isEmpty && Date().timeIntervalSince(began) < 1
             let trouble = (error as NSError?).map { "the recognizer ended: \($0.domain) \($0.code)" }
+            let dictationOff = (error as NSError?).map { $0.domain == "kLSRErrorDomain" && $0.code == 201 } ?? false
             Task { @MainActor in
                 guard let self, self.feed.isFeeding(request) else { return }
                 if let trouble { self.onTrouble(trouble) }
+                if dictationOff { return self.onGivingUp(.dictationOff) }
                 if words != nil || ended { self.onWords(words ?? "", ended) }
                 if ended { await self.beginAgain(after: request, failedAtOnce: failedAtOnce) }
             }

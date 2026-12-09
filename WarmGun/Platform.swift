@@ -94,6 +94,12 @@ enum Platform {
     #endif
 
     #if os(iOS)
+    static let dictationSetting = "Settings, General, Keyboard"
+    #else
+    static let dictationSetting = "System Settings, Keyboard"
+    #endif
+
+    #if os(iOS)
     static let quits = false
     @MainActor static func quit() {}
     #else

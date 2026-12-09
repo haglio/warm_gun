@@ -47,6 +47,10 @@ SwiftPM package in `WarmGunKit/` (Foundation only, enforced by a gate).
 
 A change reaches the iPhone only by `./install.sh`, which reaches the phone over Wi-Fi as well as
 by cable, so never ask him to plug it in.
+The phone holds one Warm Gun, so an install replaces whatever is on it, often
+another session's preview he is in the middle of accepting: ask him before
+every `./install.sh`, each time, naming what it will replace; only his yes in
+this conversation for that install allows it, never an earlier one.
 The build outlasts the auto-lock, so the script reads the lock state and waits
 for an unlock; ask for one only when it prints that it is waiting. Until that has run, a phone fix is NOT fixed, however green the suite —
 say so rather than reporting it landed. If you need the phone, **ask for it**;

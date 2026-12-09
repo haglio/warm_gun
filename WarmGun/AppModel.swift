@@ -638,8 +638,10 @@ final class AppModel: ObservableObject {
         noteForVoice("gave up: \(why)")
         stopListening()
         switch why {
-        case .recognizerSilent: flash("Voice stopped — the speech recognizer isn't answering", favorite: false)
-        case .microphoneGone: flash(Self.microphoneWontStart, favorite: false)
+        case .recognizerSilent: flash("Voice stopped — the speech recognizer isn't answering", favorite: false, for: .seconds(6))
+        case .microphoneGone: flash(Self.microphoneWontStart, favorite: false, for: .seconds(6))
+        case .dictationOff: flash("Voice needs Dictation — turn it on in \(Platform.dictationSetting)", favorite: false,
+                                  for: .seconds(6))
         }
     }
 
@@ -1075,11 +1077,11 @@ final class AppModel: ObservableObject {
         Task { await syncWithCloud() }
     }
 
-    private func flash(_ text: String, favorite: Bool) {
+    private func flash(_ text: String, favorite: Bool, for showing: Duration = .seconds(1.2)) {
         message = Message(text: text, favorite: favorite)
         messageTask?.cancel()
         messageTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.2))
+            try? await Task.sleep(for: showing)
             guard !Task.isCancelled else { return }
             self?.message = nil
         }
