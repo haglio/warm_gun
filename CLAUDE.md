@@ -45,7 +45,8 @@ SwiftPM package in `WarmGunKit/` (Foundation only, enforced by a gate).
 
 ## The phone does not self-update
 
-A change reaches the iPhone only by `./install.sh` with the phone plugged in.
+A change reaches the iPhone only by `./install.sh`, which reaches the phone over Wi-Fi as well as
+by cable, so never ask him to plug it in.
 The build outlasts the auto-lock, so the script reads the lock state and waits
 for an unlock; ask for one only when it prints that it is waiting. Until that has run, a phone fix is NOT fixed, however green the suite —
 say so rather than reporting it landed. If you need the phone, **ask for it**;
