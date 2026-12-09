@@ -3,6 +3,8 @@ import WarmGunKit
 
 struct PlayerView: View {
     @EnvironmentObject private var model: AppModel
+    private static let labelsClearTheTrashButton: CGFloat = 76
+
     @State private var showingControls = false
     @State private var hideTask: Task<Void, Never>?
 
@@ -74,7 +76,7 @@ struct PlayerView: View {
                     }
                     Spacer()
                 }
-                .padding(.top, 24)
+                .padding(.top, Self.labelsClearTheTrashButton)
                 if showingControls {
                     ControlsOverlay(landscape: landscape,
                                     onAnyInteraction: keepControlsAlive)
