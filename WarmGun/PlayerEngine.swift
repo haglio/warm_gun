@@ -101,29 +101,44 @@ final class PlayerEngine {
     private func drive(_ item: AVPlayerItem, rate: Double) async {
         let clock = ContinuousClock()
         var last = clock.now
+        var planned = item.currentTime().seconds
         while !Task.isCancelled, player.currentItem === item {
-            let ready = item.status == .readyToPlay
-            if ready, rate > 0 ? item.canPlayFastForward : item.canPlayFastReverse {
-                player.rate = Float(rate)
-                return
-            }
             let now = clock.now
             let elapsed = (now - last) / .seconds(1)
             last = now
             let duration = item.duration.seconds
-            if ready, duration.isFinite {
+            let move = FastPlay.move(ready: item.status == .readyToPlay,
+                                     canPlayFast: rate > 0 ? item.canPlayFastForward : item.canPlayFastReverse,
+                                     playingAt: Double(player.rate), wanted: rate,
+                                     from: item.currentTime().seconds)
+            switch move {
+            case .keepGoing:
+                planned = item.currentTime().seconds
+            case .play:
+                player.rate = Float(rate)
+            case .waitAtStart:
                 player.pause()
-                let target = FastPlay.stepped(from: item.currentTime().seconds, rate: rate, after: elapsed, within: duration)
-                if rate > 0, target >= duration {
+                await item.seek(to: .zero)
+            case .step where duration.isFinite:
+                player.pause()
+                planned = FastPlay.stepped(from: planned, rate: rate, after: elapsed, within: duration)
+                if rate > 0, planned >= duration {
                     player.rate = 1
                     return
                 }
-                let slack = CMTime(seconds: 0.25, preferredTimescale: 600)
-                await item.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: slack, toleranceAfter: slack)
-                onProgress?(target, duration)
+                await seekToTheKeyframe(of: item, at: planned, rate: rate)
+                onProgress?(planned, duration)
+            case .step:
+                break
             }
             try? await Task.sleep(for: .milliseconds(100))
         }
+    }
+
+    private func seekToTheKeyframe(of item: AVPlayerItem, at seconds: Double, rate: Double) async {
+        let behind = rate < 0 ? CMTime.positiveInfinity : .zero
+        let ahead = rate < 0 ? CMTime.zero : .positiveInfinity
+        await item.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: behind, toleranceAfter: ahead)
     }
 
     private func stopFastPlay() {
