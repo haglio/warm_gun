@@ -1,26 +1,7 @@
 #!/bin/sh
 set -e
 
-repo=$(git rev-parse --show-toplevel)
-common=$(git rev-parse --git-common-dir)
-primary=$(cd "$(dirname "$common")" && pwd)
-
-family=$(dirname "$primary")
-
-# Windows' bare `python3` is a Store stub without app_support, and on the Mac the one venv sits
-# beside the checkouts.
-for candidate in \
-    "$repo/.venv/Scripts/python.exe" \
-    "$repo/.venv/bin/python" \
-    "$primary/.venv/Scripts/python.exe" \
-    "$primary/.venv/bin/python" \
-    "$family/fun_time/.venv/Scripts/python.exe" \
-    "$family/.venv/Scripts/python.exe" \
-    "$family/.venv/bin/python"
-do
-    if [ -x "$candidate" ]; then python="$candidate"; break; fi
-done
-python=${python:-$(command -v python3 || command -v python || echo python3)}
+. "$(git rev-parse --show-toplevel)/tools/family_python.sh"
 
 message=$1
 cd "$repo"

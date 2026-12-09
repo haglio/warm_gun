@@ -14,8 +14,6 @@
     "WarmGunKit/Sources/WarmGunKit/Ring.swift": 1,
     "WarmGunKit/Sources/WarmGunKit/WatchWeights.swift": 1,
     "install.sh": 3,
-    "install_mac.sh": 3,
-    "tools/githooks/commit-msg": 2,
-    "tools/githooks/pre-commit": 2
+    "install_mac.sh": 3
   }
 }
