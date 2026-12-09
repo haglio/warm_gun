@@ -1,6 +1,6 @@
 import Foundation
 
-public enum TapAction: Equatable, Sendable {
+public enum TapAction: Equatable, Sendable, CaseIterable {
     case previous, next, trash, lock, center
 }
 

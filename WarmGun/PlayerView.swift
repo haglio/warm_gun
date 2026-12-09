@@ -415,11 +415,11 @@ private struct TapLayer: View {
                         .updating($pressing) { drag, pressing, _ in
                             guard pressing == nil else { return }
                             let action = action(at: drag.startLocation, in: geometry.size)
-                            if Self.holdable.contains(action) { pressing = action }
+                            if HeldPress.holdable.contains(action) { pressing = action }
                         }
                         .onEnded { drag in
                             let action = action(at: drag.startLocation, in: geometry.size)
-                            guard Self.holdable.contains(action) else { return }
+                            guard HeldPress.holdable.contains(action) else { return }
                             let swiped = hypot(drag.translation.width, drag.translation.height) > Self.tapSlop
                             onPress(action, swiped ? .dropped : .released)
                         }
@@ -432,7 +432,7 @@ private struct TapLayer: View {
                     SpatialTapGesture()
                         .onEnded { tap in
                             let action = action(at: tap.location, in: geometry.size)
-                            if Self.holdable.contains(action) { return }
+                            if HeldPress.holdable.contains(action) { return }
                             if action == .center {
                                 pendingCenter?.cancel()
                                 pendingCenter = Task {
@@ -447,8 +447,6 @@ private struct TapLayer: View {
                 )
         }
     }
-
-    private static let holdable: [TapAction] = [.previous, .next]
 
     private func dropAfterAnyRelease(_ action: TapAction) {
         DispatchQueue.main.async { onPress(action, .dropped) }

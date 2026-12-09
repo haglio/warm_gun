@@ -11,6 +11,7 @@ public enum PressEnd: Equatable, Sendable {
 
 public struct HeldPress: Sendable {
     public static let holdAfter: TimeInterval = 0.3
+    public static let holdable = TapAction.allCases.filter { direction(of: $0) != nil }
 
     public let action: TapAction
     private let holdsFrom: Date
