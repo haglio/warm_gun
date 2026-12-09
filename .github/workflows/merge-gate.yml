@@ -35,12 +35,16 @@ jobs:
         run: python3 -m unittest tools.test_gates
       - name: Coupling gates
         run: python3 tools/gates.py
-      - name: Spoken words agree with Funestra's
+      - name: Spoken words agree with Fun Time's
         run: |
           python3 -m unittest tools.test_voice_parity
-          tag=v0.1.1199
-          git clone --quiet --depth 1 --branch "" https://github.com/haglio/funestra "/funestra"
-          FUNESTRA_SOURCE="/funestra" python3 tools/voice_parity.py
+          tag=$(python3 -c 'from tools.voice_parity import FUNESTRA_TAG; print(FUNESTRA_TAG)')
+          git clone --quiet --depth 1 --branch "$tag" https://github.com/haglio/funestra "$RUNNER_TEMP/funestra"
+          commit=$(python3 -c 'from tools.voice_parity import FUN_TIME_COMMIT; print(FUN_TIME_COMMIT)')
+          git init --quiet "$RUNNER_TEMP/fun_time"
+          git -C "$RUNNER_TEMP/fun_time" fetch --quiet --depth 1 https://github.com/haglio/fun_time "$commit"
+          git -C "$RUNNER_TEMP/fun_time" checkout --quiet FETCH_HEAD
+          FUNESTRA_SOURCE="$RUNNER_TEMP/funestra" FUN_TIME_SOURCE="$RUNNER_TEMP/fun_time" python3 tools/voice_parity.py
       - name: App for the Mac
         run: >-
           xcodebuild -project WarmGun.xcodeproj -scheme WarmGun
