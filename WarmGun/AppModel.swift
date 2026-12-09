@@ -582,6 +582,7 @@ final class AppModel: ObservableObject {
             stopListening()
         } else if !voiceStarting {
             voiceStarting = true
+            listening = true
             Task { await startListening() }
         }
     }
@@ -591,10 +592,11 @@ final class AppModel: ObservableObject {
         let allowed = await VoiceListener.allowed()
         noteForVoice(allowed ? "the microphone and speech recognition are allowed" : "permission refused")
         guard allowed else {
+            listening = false
             flash("Voice needs the microphone — allow it in Settings", favorite: false)
             return
         }
-        listening = true
+        guard listening else { return }
         if onScreen { listenOrSayWhyNot() }
     }
 
