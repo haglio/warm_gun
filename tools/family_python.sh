@@ -1,6 +1,4 @@
-repo=$(git rev-parse --show-toplevel)
-primary=$(cd "$(dirname "$(git rev-parse --git-common-dir)")" && pwd)
-family=$(dirname "$primary")
+. "$(git rev-parse --show-toplevel)/tools/checkouts.sh"
 for candidate in \
     "$repo/.venv/Scripts/python.exe" \
     "$repo/.venv/bin/python" \
