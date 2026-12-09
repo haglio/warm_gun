@@ -29,6 +29,7 @@ public enum VideoType: String, Codable, CaseIterable, Sendable {
 
 public struct Filters: Codable, Equatable, Sendable {
     public var shape: VideoShape
+    public var videos: Bool
     public var flicks: Bool
     public var ai: Bool
     public var nonAI: Bool
@@ -38,10 +39,11 @@ public struct Filters: Codable, Equatable, Sendable {
     public var disabledActions: Set<String>
     public var maxBytes: Int64
 
-    public init(shape: VideoShape = .portrait, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
+    public init(shape: VideoShape = .portrait, videos: Bool = true, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
                 types: Set<VideoType> = VideoType.lengths,
                 latest: Bool = false, disabledActions: Set<String> = [], maxBytes: Int64 = 25_000_000) {
         self.shape = shape
+        self.videos = videos
         self.flicks = flicks
         self.ai = ai
         self.nonAI = nonAI
@@ -54,7 +56,7 @@ public struct Filters: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case shape = "orientation"
-        case flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
+        case videos, flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
         case disabledActions = "disabledActs"
     }
 
@@ -73,6 +75,7 @@ public struct Filters: Codable, Equatable, Sendable {
             types = defaults.types
         }
         flicks = try c.decodeIfPresent(Bool.self, forKey: .flicks) ?? (types == [.genauFlick])
+        videos = try c.decodeIfPresent(Bool.self, forKey: .videos) ?? !flicks
         types.remove(.genauFlick)
         if types.isEmpty && flicks { types = defaults.types }
         latest = try c.decodeIfPresent(Bool.self, forKey: .latest) ?? defaults.latest
@@ -83,6 +86,7 @@ public struct Filters: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(shape, forKey: .shape)
+        try c.encode(videos, forKey: .videos)
         try c.encode(flicks, forKey: .flicks)
         try c.encode(ai, forKey: .ai)
         try c.encode(nonAI, forKey: .nonAI)
@@ -149,12 +153,12 @@ public enum PlaylistBuilder {
             return false
         }
         let ai = LibraryPaths.isAI(video.path)
-        return (type == .genauFlick) == options.flicks
+        return (type == .genauFlick ? options.flicks : options.videos)
             && (ai ? options.ai : options.nonAI)
             && fitsShape(video, type, options, overlay)
             && !trash.contains(video.path)
             && (!gated || video.size <= options.maxBytes)
             && (!options.favoritesOnly || LibraryPaths.favoriteKey(forVideo: video.path).map(favoriteKeys.contains) == true)
-            && (options.flicks || ai || options.types.contains(type))
+            && (type == .genauFlick || ai || options.types.contains(type))
     }
 }

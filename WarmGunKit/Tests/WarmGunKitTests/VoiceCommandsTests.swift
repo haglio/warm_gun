@@ -40,7 +40,7 @@ extension VoiceCommandsTests {
         ("genau", .flicks(true)), ("genau mode", .flicks(true)), ("go now", .flicks(true)), ("go now mode", .flicks(true)),
         ("canal", .flicks(true)), ("canal mode", .flicks(true)),
         ("good night", .flicks(true)), ("good night mode", .flicks(true)),
-        ("videos", .flicks(false)),
+        ("videos", .press(.videos)),
         ("ai", .press(.ai)), ("non ai", .press(.nonAI)), ("clips", .press(.length(VideoType.clips))), ("full", .press(.length([.fullLength]))),
         ("all", .loop(.all)), ("loop one", .loop(.single)), ("loop 1", .loop(.single)),
         ("action", .loop(.action)), ("seed", .loop(.seed)),
@@ -116,7 +116,7 @@ extension VoiceCommandsTests {
     @Test func theWordOnTheFlicksButtonPressesIt() {
         let vocabulary = VoiceVocabulary(flickWord: "Wiggles", screenTurns: false, quits: true)
 
-        #expect(vocabulary.command(heard: "wiggles") == HeardCommand(phrase: "wiggles", command: .flicks(true)))
+        #expect(vocabulary.command(heard: "wiggles") == HeardCommand(phrase: "wiggles", command: .press(.flicks)))
     }
 
     @Test func aPhoneHearsNoWordsForTheShapeButtonsItDoesNotHave() {

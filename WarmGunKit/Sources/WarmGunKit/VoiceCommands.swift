@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ToggledButton: Equatable, Sendable {
-    case ai, nonAI, favorites
+    case videos, flicks, ai, nonAI, favorites
     case action(String)
     case length(Set<VideoType>)
 }
@@ -70,8 +70,8 @@ public struct VoiceVocabulary: Sendable {
         say(.actionOnScreen, "lock action", "action lock", "filter")
         say(.flicks(false), "kino", "kino mode", "kenna", "kenna mode")
         say(.flicks(true), "genau", "genau mode", "go now", "go now mode", "canal", "canal mode", "good night", "good night mode")
-        say(.flicks(false), "videos")
-        if let flickWord { say(.flicks(true), Self.spoken(flickWord)) }
+        say(.press(.videos), "videos")
+        if let flickWord { say(.press(.flicks), Self.spoken(flickWord)) }
         say(.press(.ai), "ai")
         say(.press(.nonAI), "non ai")
         say(.press(.length(VideoType.clips)), "clips")

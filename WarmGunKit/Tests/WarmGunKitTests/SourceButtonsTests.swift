@@ -21,11 +21,22 @@ import Testing
                                          trash: [], weights: WatchWeights(), rng: &rng))
     }
 
-    @Test func videosPlayNoFlicksAndFlicksPlayNoVideos() {
+    @Test func theVideosAndFlicksButtonsEachTakeTheirOwnInAndOut() {
         var options = Filters(shape: .landscape)
         #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo])
         options.flicks = true
+        #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo, Self.aiFlick, Self.nonAIFlick])
+        options.videos = false
         #expect(Self.built(options) == [Self.aiFlick, Self.nonAIFlick])
+        options.flicks = false
+        #expect(Self.built(options).isEmpty)
+    }
+
+    @Test func filtersSavedWhileOnlyOneCouldBeOnOpenOnThatOneAlone() throws {
+        let onFlicks = try JSONDecoder().decode(Filters.self, from: Data(#"{"flicks":true}"#.utf8))
+        #expect(onFlicks.flicks && !onFlicks.videos)
+        let onVideos = try JSONDecoder().decode(Filters.self, from: Data(#"{"flicks":false}"#.utf8))
+        #expect(onVideos.videos && !onVideos.flicks)
     }
 
     @Test func theAIAndNonAIButtonsNarrowVideosAndFlicksAlike() {
@@ -33,11 +44,13 @@ import Testing
         options.nonAI = false
         #expect(Self.built(options) == [Self.aiVideo])
         options.flicks = true
+        options.videos = false
         #expect(Self.built(options) == [Self.aiFlick])
         options.nonAI = true
         options.ai = false
         #expect(Self.built(options) == [Self.nonAIFlick])
         options.flicks = false
+        options.videos = true
         #expect(Self.built(options) == [Self.nonAIVideo])
     }
 
@@ -52,7 +65,7 @@ import Testing
 
     @Test func filtersSavedWhenGenauWasATypeOpenOnFlicksOnlyIfGenauAloneWasOn() throws {
         let genauAlone = try JSONDecoder().decode(Filters.self, from: Data(#"{"types":["genau_flick"]}"#.utf8))
-        #expect(genauAlone.flicks)
+        #expect(genauAlone.flicks && !genauAlone.videos)
         #expect(genauAlone.types == [.excerpt, .short, .fullLength])
 
         let mixed = try JSONDecoder().decode(Filters.self,

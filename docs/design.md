@@ -115,9 +115,10 @@ not alone.
   reaches the start waits there.
 - **The controls appear over the video** at a center tap, or when a
   pointer moves, and go six seconds after the last touch. Top left, Videos
-  and Genau's flicks are one choice, never both, as Kino and Genau are in Fun
-  Time; under them AI and Non-AI take either kind in and out; and only for
-  non-AI videos Clips and Full follow, since every AI video is short and its
+  and Genau's flicks each go in and out on their own, so both can play
+  together (the owner's ruling, 2026-12-09, after they began as one choice
+  like Fun Time's Kino and Genau); under them AI and Non-AI take either kind in and out; and only while Videos and Non-AI are lit,
+  Clips and Full follow, since every AI video is short and its
   length sorts nothing. The flicks' button wears the overlay's
   `genau_flick_words`, the family's word for them. Shuffle, Latest and
   Favorites sit top right, Favorites against the right edge; the Loop
@@ -136,8 +137,8 @@ not alone.
 - **Fun Time's words, for what Warm Gun does.** `VoiceVocabulary` holds
   Fun Time's own phrases for next, previous, trash, lock and unlock (each
   with "video" after it too); pause, play, stop and relief omnipause; the
-  action and seed loops and their end; "kino" and "genau" for Videos and
-  the flicks, as Fun Time's modes; "lock
+  action and seed loops and their end; "kino" and "genau" for Videos alone and
+  the flicks alone, as Fun Time's modes; "lock
   action" and "filter" for the action on screen, and "no filter"; latest,
   shuffle, favorites on and off; clips only, full only, clips and full
   (which narrow the non-AI videos, as those buttons do);
