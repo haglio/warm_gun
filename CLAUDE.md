@@ -54,7 +54,9 @@ never verify around its absence when the change is about device behavior.
 
 ## The Mac app
 
-`./install_mac.sh` in the production checkout replaces `~/Applications/Warm Gun.app`; in a
+`./install_mac.sh` in the production checkout replaces `~/Applications/Warm Gun.app`, and
+app_support's production updater runs it there on this Mac after moving the checkout to what
+shipped, while Warm Gun is closed (`mac-app` in `pyproject.toml`); never run it there yourself. In a
 worktree it builds a preview that runs from the worktree beside production, never replacing it,
 with the same bundle id and so the same login, settings and journal.
 
