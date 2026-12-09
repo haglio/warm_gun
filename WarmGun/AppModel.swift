@@ -63,6 +63,7 @@ final class AppModel: ObservableObject {
     private var prefetcher: Prefetcher?
     private var eventPump: Task<Void, Never>?
     private var tracker = WatchTracker()
+    private var flickClock = FlickClock()
     @Published private(set) var showing: String?
     private var planGeneration = 0
     @Published private var fetchFailures = FetchFailures()
@@ -726,7 +727,8 @@ final class AppModel: ObservableObject {
             waitingFor = nil
             return
         }
-        let loop = session.locked || settings.loopVideo
+        let flick = LibraryPaths.isGenauFlick(current)
+        let loop = flick || holdingTheVideo
         if let video = videosByPath[current], video.streams, !cached.contains(current) {
             waitingFor = nil
             showing = current
@@ -748,7 +750,7 @@ final class AppModel: ObservableObject {
                     }
                     streamRefusals[current] = nil
                     fetchFailures.fetched()
-                    engine.show(current: url, next: nil, loop: loop, autoplay: !self.paused)
+                    engine.show(current: url, next: nil, loop: loop, autoplay: !self.paused, pacedAsAFlick: flick)
                 }
             }
             persistSoon()
@@ -773,7 +775,7 @@ final class AppModel: ObservableObject {
             var nextURL: URL?
             if let staged { nextURL = await cache.fileURL(for: staged) }
             await cache.markUsed(current)
-            engine.show(current: currentURL, next: nextURL, loop: loop, autoplay: !self.paused)
+            engine.show(current: currentURL, next: nextURL, loop: loop, autoplay: !self.paused, pacedAsAFlick: flick)
         }
         persistSoon()
     }
@@ -840,10 +842,17 @@ final class AppModel: ObservableObject {
     private func progressed(_ seconds: Double, of duration: Double) {
         fastPlay?.text = FastPlay.readout(at: seconds, of: duration)
         guard waitingFor == nil, let path = showing else { return }
-        for (event, eventPath) in tracker.sample(path: path, fraction: seconds / duration, now: Date()) {
+        let now = Date()
+        let flick = LibraryPaths.isGenauFlick(path)
+        let flickDone = flick && flickClock.tick(now: now, showing: path, holding: holdingTheVideo)
+        let fraction = flick ? flickClock.shareShown : seconds / duration
+        for (event, eventPath) in tracker.sample(path: path, fraction: fraction, now: now) {
             journal(event.rawValue, eventPath)
         }
+        if flickDone { finished() }
     }
+
+    private var holdingTheVideo: Bool { session.locked || settings.loopVideo }
 
     func becameActive() {
         if !paused { engine.resume() }

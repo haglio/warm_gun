@@ -37,7 +37,7 @@ public struct GalleryRecords: Sendable {
     }
 
     private static func libraryPathOf(_ video: String, libraryPath: String, genauFlicksFolder: String?) -> String? {
-        if video.hasPrefix(LibraryPaths.genauPrefix) {
+        if LibraryPaths.isGenauFlick(video) {
             let inner = String(video.dropFirst(LibraryPaths.genauPrefix.count))
             guard LibraryPaths.isUnderAnAIFolder(inner), let folder = genauFlicksFolder,
                   let genau = LibraryPaths.genauPath(forLibrary: libraryPath) else { return nil }
