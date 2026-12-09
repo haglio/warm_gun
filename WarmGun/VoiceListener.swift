@@ -84,6 +84,7 @@ final class VoiceListener {
                 if let trouble { self.onTrouble(trouble) }
                 if dictationOff { return self.onGivingUp(.dictationOff) }
                 if words != nil || ended { self.onWords(words ?? "", ended) }
+                if ended { self.onTrouble("words ended, \((words ?? "").split(separator: " ").count) words") }
                 if ended { await self.beginAgain(after: request, failedAtOnce: failedAtOnce) }
             }
         }
