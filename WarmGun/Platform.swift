@@ -307,16 +307,13 @@ final class HeldKeys {
     }
 
     private static func action(of event: NSEvent) -> TapAction? {
-        switch event.specialKey {
-        case .leftArrow?: return .previous
-        case .rightArrow?: return .next
-        default: break
+        let arrow: TapKeys.Arrow? = switch event.specialKey {
+        case .leftArrow?: .left
+        case .rightArrow?: .right
+        default: nil
         }
-        switch event.charactersIgnoringModifiers?.lowercased() {
-        case "a": return .previous
-        case "d": return .next
-        default: return nil
-        }
+        return TapKeys.action(arrow: arrow, letter: event.charactersIgnoringModifiers?.first,
+                              among: [.previous, .next])
     }
     #endif
 }
