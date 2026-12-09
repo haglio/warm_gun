@@ -38,6 +38,7 @@ extension VoiceCommandsTests {
         ("kino", .flicks(false)), ("kino mode", .flicks(false)),
         ("genau", .flicks(true)), ("genau mode", .flicks(true)), ("go now", .flicks(true)), ("go now mode", .flicks(true)),
         ("canal", .flicks(true)), ("canal mode", .flicks(true)),
+        ("good night", .flicks(true)), ("good night mode", .flicks(true)),
         ("latest", .latest), ("shuffle", .shuffle),
         ("favorites", .favorites(true)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
         ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
@@ -91,6 +92,7 @@ extension VoiceCommandsTests {
         #expect(Self.onTheMac.command(heard: "next video")?.shown == "next video")
         #expect(Self.onTheMac.command(heard: "go now mode")?.shown == "genau mode")
         #expect(Self.onTheMac.command(heard: "Canal")?.shown == "genau")
+        #expect(Self.onTheMac.command(heard: "Good night.")?.shown == "genau")
     }
 }
 

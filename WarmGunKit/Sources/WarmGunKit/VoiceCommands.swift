@@ -29,6 +29,7 @@ public struct HeardCommand: Equatable, Sendable {
     private static let asHeReadsIt: [(heard: String, read: String)] = [
         ("go now", "genau"),
         ("canal", "genau"),
+        ("good night", "genau"),
         ("un pause", "unpause"),
         ("omni pause", "omnipause"),
         ("omni play", "omniplay"),
@@ -60,7 +61,7 @@ public struct VoiceVocabulary: Sendable {
         say(.noFilter, "no filter", "filter off", "clear filter", "show everything")
         say(.actionOnScreen, "lock action", "action lock", "filter")
         say(.flicks(false), "kino", "kino mode")
-        say(.flicks(true), "genau", "genau mode", "go now", "go now mode", "canal", "canal mode")
+        say(.flicks(true), "genau", "genau mode", "go now", "go now mode", "canal", "canal mode", "good night", "good night mode")
         say(.latest, "latest")
         say(.shuffle, "shuffle")
         say(.favorites(true), "favorites", "favorites on")
