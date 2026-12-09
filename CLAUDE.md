@@ -43,18 +43,21 @@ SwiftPM package in `WarmGunKit/` (Foundation only, enforced by a gate).
   locked screen never allows: with the Mac locked, the window stays at its
   launch size however correct the code is, so judge that part unlocked.
 
-## The phone does not self-update
+## The phone updates itself
 
-A change reaches the iPhone only by `./install.sh`, which reaches the phone over Wi-Fi as well as
-by cable, so never ask him to plug it in.
-The phone holds one Warm Gun, so an install replaces whatever is on it, often
-another session's preview he is in the middle of accepting: ask him before
-every `./install.sh`, each time, naming what it will replace; only his yes in
-this conversation for that install allows it, never an earlier one.
-The build outlasts the auto-lock, so the script reads the lock state and waits
-for an unlock; ask for one only when it prints that it is waiting. Until that has run, a phone fix is NOT fixed, however green the suite —
-say so rather than reporting it landed. If you need the phone, **ask for it**;
-never verify around its absence when the change is about device behavior.
+On this Mac the production updater runs `./install.sh` after each ship, right
+after it rebuilds the Mac app (`iphone-app` in `pyproject.toml`); while the
+phone is away, locked or has Warm Gun open, it tries again on its next pass.
+A hand-run `./install.sh` reaches the phone over Wi-Fi as well as by cable, so
+never ask him to plug it in. The phone holds one Warm Gun, so a hand install
+replaces whatever is on it, often another session's preview he is in the middle
+of accepting: ask him before every hand-run `./install.sh`, each time, naming
+what it will replace; only his yes in this conversation for that install allows
+it, never an earlier one. Run by hand, the script waits for an unlock; ask for
+one only when it prints that it is waiting. A phone fix reaches the phone only
+once it ships or a hand install has run: say so rather than reporting it
+landed. If you need the phone, **ask for it**; never verify around its absence
+when the change is about device behavior.
 
 ## The Mac app
 

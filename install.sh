@@ -7,7 +7,33 @@ exec > >(tee build/install.log) 2>&1
 echo "This run is logged to $PWD/build/install.log."
 
 source tools/require_overlay.sh
-icon=AppIconPreview; [[ -d .git ]] && icon=AppIcon
+production=0; [[ -d .git ]] && production=1
+icon=AppIconPreview; (( production )) && icon=AppIcon
+upkeep=${HAGLIO_UPKEEP:-}
+try_later() { echo "$1" >&2; exit 75; }
+
+# devicectl's table lists simulators and prints a sentence when none match, so read its JSON instead.
+if [[ -z "${DEVICE:-}" ]]; then
+  DEVICE=$(xcrun devicectl list devices --quiet --json-output - \
+    --filter "properties.hardware.platform == 'iOS' AND properties.hardware.reality != 'simulated'" 2>/dev/null \
+    | python3 tools/phone.py device)
+fi
+if [[ -z "$DEVICE" ]]; then
+  [[ -n "$upkeep" ]] && try_later "No iPhone found."
+  echo "No iPhone found. Plug it in (unlock it), or pass DEVICE=<udid>." >&2
+  exit 1
+fi
+
+locked() {
+  xcrun devicectl device info lockState --device "$DEVICE" --quiet --json-output - 2>/dev/null | python3 tools/phone.py locked
+}
+running() {
+  xcrun devicectl device info processes --device "$DEVICE" --quiet --json-output - 2>/dev/null | python3 tools/phone.py running
+}
+if [[ -n "$upkeep" ]]; then
+  if locked; then try_later "The iPhone is locked."; fi
+  if running; then try_later "Warm Gun is open on the iPhone."; fi
+fi
 
 xcodebuild -project WarmGun.xcodeproj -scheme WarmGun \
   -destination "generic/platform=iOS" \
@@ -16,25 +42,8 @@ xcodebuild -project WarmGun.xcodeproj -scheme WarmGun \
 
 APP="build/Build/Products/Debug-iphoneos/Warm Gun.app"
 
-# devicectl's table lists simulators and prints a sentence when none match, so read its JSON instead.
-if [[ -z "${DEVICE:-}" ]]; then
-  DEVICE=$(xcrun devicectl list devices --quiet --json-output - \
-    --filter "properties.hardware.platform == 'iOS' AND properties.hardware.reality != 'simulated'" 2>/dev/null \
-    | python3 -c 'import json, sys; found = json.load(sys.stdin)["result"]["devices"]; print(found[0]["identifier"] if found else "")')
-fi
-if [[ -z "$DEVICE" ]]; then
-  echo "No iPhone found. Plug it in (unlock it), or pass DEVICE=<udid>." >&2
-  exit 1
-fi
-
-locked() {
-  xcrun devicectl device info lockState --device "$DEVICE" --quiet --json-output - 2>/dev/null \
-    | python3 -c 'import json, sys
-try: unlocked = json.load(sys.stdin)["result"]["passcodeRequired"] is False
-except (ValueError, KeyError): unlocked = False
-sys.exit(1 if unlocked else 0)'
-}
 if locked; then
+  [[ -n "$upkeep" ]] && try_later "The iPhone locked during the build."
   echo "Unlock the iPhone to install. Waiting..." >&2
   while locked; do sleep 2; done
 fi
