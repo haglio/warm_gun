@@ -58,15 +58,16 @@ final class PlayerEngine {
         }
     }
 
-    func show(current: URL, next: URL?, loop: Bool, autoplay: Bool = true) {
+    func show(current: URL, next: URL?, loop: Bool, autoplay: Bool = true, pacedAsAFlick: Bool = false) {
         self.loop = loop
         if currentURL != current {
             cutFastPlay()
             player.removeAllItems()
             statusObservations.removeAll()
-            insert(url: current)
+            let item = insert(url: current)
             currentURL = current
             stagedURL = nil
+            pace(item, asAFlick: pacedAsAFlick)
         }
         stage(next)
         if autoplay && fast == nil { player.play() }
@@ -126,7 +127,7 @@ final class PlayerEngine {
                 player.pause()
                 planned = FastPlay.stepped(from: planned, rate: rate, after: elapsed, within: duration)
                 if rate > 0, planned >= duration {
-                    player.rate = 1
+                    player.rate = player.defaultRate
                     return
                 }
                 await seekToTheKeyframe(of: item, at: planned, rate: rate)
@@ -154,7 +155,7 @@ final class PlayerEngine {
     private func cutFastPlay() {
         guard let cut = fast else { return }
         stopFastPlay()
-        if cut.paused { player.pause() } else { player.rate = 1 }
+        if cut.paused { player.pause() } else { player.rate = player.defaultRate }
         onFastPlayCut?()
     }
 
@@ -166,7 +167,8 @@ final class PlayerEngine {
         stagedURL = nil
     }
 
-    private func insert(url: URL) {
+    @discardableResult
+    private func insert(url: URL) -> AVPlayerItem {
         let item = AVPlayerItem(url: url)
         // An AVPlayerItem that fails to load posts no end-of-play notification; its status is its only word.
         statusObservations.append(item.observe(\.status, options: [.new]) { [weak self] item, _ in
@@ -174,6 +176,18 @@ final class PlayerEngine {
             Task { @MainActor in self?.itemFailed(item) }
         })
         player.insert(item, after: player.items().last)
+        return item
+    }
+
+    private func pace(_ item: AVPlayerItem, asAFlick flick: Bool) {
+        player.defaultRate = 1
+        guard flick else { return }
+        Task { [weak self] in
+            guard let length = try? await item.asset.load(.duration), let self,
+                  self.player.currentItem === item else { return }
+            self.player.defaultRate = Float(FlickPace.rate(forFlickLasting: length.seconds))
+            if self.player.rate != 0, self.fast == nil { self.player.rate = self.player.defaultRate }
+        }
     }
 
     /// AVQueuePlayer counts reaching the start backward as an end, and an end with nothing staged empties the queue.

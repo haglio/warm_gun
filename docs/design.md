@@ -151,6 +151,12 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   trash leaves an empty run, which says so, rather than looping a video just
   rejected.
 - **Auto-advance** plays a video once and rolls on; a lock holds it.
+  A Genau flick instead loops at the pace of Fun Time's sine wave at its
+  default speed of 50, one flick to a beat (`bpm_for_speed` and
+  `beats_per_loop` in funestra), for now with no way to change it, and rolls
+  on after Fun Time's default ten seconds on screen
+  (`flick_advance.DEFAULT_INTERVAL_S`), counted only while it plays; a lock
+  or the Loop control's 1 holds it as it holds a video.
 - **The Loop control** has four stops: All, the whole run; 1, every video
   repeating until tapped (Warm Gun's own); and the desktop's group loops,
   Seed (the video's action done by its other subjects) and Action (its subject

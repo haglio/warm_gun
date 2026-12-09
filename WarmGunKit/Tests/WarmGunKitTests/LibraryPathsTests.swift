@@ -201,3 +201,11 @@ extension LibraryPathsTests {
         #expect(LibraryPaths.dropExtension("non_AI/beta/.mkv") == nil)
     }
 }
+
+extension LibraryPathsTests {
+    @Test func aPathInGenausFolderIsAFlickAndNoOtherIs() {
+        #expect(LibraryPaths.isGenauFlick("genau/clips/2D/a.mp4"))
+        #expect(!LibraryPaths.isGenauFlick("1_sorted/a.mp4"))
+        #expect(!LibraryPaths.isGenauFlick("non_AI/genau/clips/a.mp4"))
+    }
+}

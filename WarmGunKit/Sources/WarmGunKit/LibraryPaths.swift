@@ -97,12 +97,12 @@ public enum LibraryPaths {
 
     public static func rekeyedFlatGenau(_ entries: Set<String>, against current: Set<String>) -> Set<String> {
         var byFileName: [String: [String]] = [:]
-        for entry in current where entry.hasPrefix(genauPrefix) {
+        for entry in current where isGenauFlick(entry) {
             guard let name = entry.split(separator: "/").last.map(String.init) else { continue }
             byFileName[name, default: []].append(entry)
         }
         return Set(entries.map { entry in
-            guard entry.hasPrefix(genauPrefix) else { return entry }
+            guard isGenauFlick(entry) else { return entry }
             let rest = String(entry.dropFirst(genauPrefix.count))
             guard !rest.isEmpty, !rest.contains("/"),
                   let matches = byFileName[rest], matches.count == 1 else { return entry }
@@ -120,9 +120,13 @@ public enum LibraryPaths {
 
     public static let sortedPrefix = sortedFolder + "/"
 
+    public static func isGenauFlick(_ videoPath: String) -> Bool {
+        videoPath.hasPrefix(genauPrefix)
+    }
+
     public static func isAI(_ videoPath: String) -> Bool {
         videoPath.hasPrefix(sortedPrefix)
-            || (videoPath.hasPrefix(genauPrefix) && isUnderAnAIFolder(String(videoPath.dropFirst(genauPrefix.count))))
+            || (isGenauFlick(videoPath) && isUnderAnAIFolder(String(videoPath.dropFirst(genauPrefix.count))))
     }
 
     public static func isUnderAnAIFolder(_ path: String) -> Bool {
@@ -161,7 +165,7 @@ public enum LibraryPaths {
                 guard let original = LibraryPaths.parseOriginal(videoPath) else { return nil }
                 return "\(original.shape.rawValue)/\(original.source)/\(original.stem)\(LibraryPaths.upscaleSuffix)"
             case .genau:
-                guard videoPath.hasPrefix(LibraryPaths.genauPrefix) else { return nil }
+                guard LibraryPaths.isGenauFlick(videoPath) else { return nil }
                 return LibraryPaths.dropExtension(
                     String(videoPath.dropFirst(LibraryPaths.genauPrefix.count)))
             case .nonAI:
@@ -189,7 +193,7 @@ public enum LibraryPaths {
 
     public static func favoriteKey(forVideo path: String) -> String? {
         if let original = parseOriginal(path) { return original.stem }
-        guard path.hasPrefix(genauPrefix) || path.hasPrefix(nonAIPrefix) else { return nil }
+        guard isGenauFlick(path) || path.hasPrefix(nonAIPrefix) else { return nil }
         return dropExtension(path)
     }
 }
