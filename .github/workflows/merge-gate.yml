@@ -35,6 +35,12 @@ jobs:
         run: python3 -m unittest tools.test_gates
       - name: Coupling gates
         run: python3 tools/gates.py
+      - name: Spoken words agree with Funestra's
+        run: |
+          python3 -m unittest tools.test_voice_parity
+          tag=v0.1.1199
+          git clone --quiet --depth 1 --branch "" https://github.com/haglio/funestra "/funestra"
+          FUNESTRA_SOURCE="/funestra" python3 tools/voice_parity.py
       - name: App for the Mac
         run: >-
           xcodebuild -project WarmGun.xcodeproj -scheme WarmGun
