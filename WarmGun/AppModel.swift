@@ -64,6 +64,7 @@ final class AppModel: ObservableObject {
     private var eventPump: Task<Void, Never>?
     private var tracker = WatchTracker()
     private var flickClock = FlickClock()
+    private var flickTicker: Task<Void, Never>?
     @Published private(set) var showing: String?
     private var planGeneration = 0
     @Published private var fetchFailures = FetchFailures()
@@ -115,6 +116,7 @@ final class AppModel: ObservableObject {
     func launch() async {
         guard !launched else { return }
         launched = true
+        tickTheFlickClockSteadily()
         await start()
     }
 
@@ -841,15 +843,30 @@ final class AppModel: ObservableObject {
 
     private func progressed(_ seconds: Double, of duration: Double) {
         fastPlay?.text = FastPlay.readout(at: seconds, of: duration)
-        guard waitingFor == nil, let path = showing else { return }
-        let now = Date()
-        let flick = LibraryPaths.isGenauFlick(path)
-        let flickDone = flick && flickClock.tick(now: now, showing: path, holding: holdingTheVideo)
-        let fraction = flick ? flickClock.shareShown : seconds / duration
-        for (event, eventPath) in tracker.sample(path: path, fraction: fraction, now: now) {
+        guard waitingFor == nil, let path = showing, !LibraryPaths.isGenauFlick(path) else { return }
+        for (event, eventPath) in tracker.sample(path: path, fraction: seconds / duration, now: Date()) {
             journal(event.rawValue, eventPath)
         }
-        if flickDone { finished() }
+    }
+
+    private func tickTheFlickClockSteadily() {
+        flickTicker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                self?.tickTheFlickClock()
+            }
+        }
+    }
+
+    private func tickTheFlickClock() {
+        guard waitingFor == nil, let path = showing, LibraryPaths.isGenauFlick(path),
+              player.timeControlStatus == .playing else { return }
+        let now = Date()
+        let done = flickClock.tick(now: now, showing: path, holding: holdingTheVideo)
+        for (event, eventPath) in tracker.sample(path: path, fraction: flickClock.shareShown, now: now) {
+            journal(event.rawValue, eventPath)
+        }
+        if done { finished() }
     }
 
     private var holdingTheVideo: Bool { session.locked || settings.loopVideo }
