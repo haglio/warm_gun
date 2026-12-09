@@ -157,7 +157,8 @@ not alone.
   it**, however long the words took to settle; if that video has left the
   run meanwhile, the command does nothing.
 - **Apple's speech recognizer, on the device**, stands in for Fun Time's
-  Vosk and Whisper, which have no iPhone build. It stops while Warm Gun is
+  Vosk and Whisper, which have no iPhone build, behind Apple's voice
+  processing, so the video's own sound is cancelled before it is heard. It stops while Warm Gun is
   off the screen and starts again on its return; it gives up with "Voice
   stopped — the speech recognizer isn't answering" after five failures in
   a row.

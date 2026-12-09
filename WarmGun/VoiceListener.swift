@@ -90,6 +90,7 @@ final class VoiceListener {
 
     private func startTheMicrophone() -> Bool {
         let input = engine.inputNode
+        cancelTheVideosOwnSound(on: input)
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { return false }
         let feed = feed
@@ -102,6 +103,12 @@ final class VoiceListener {
             input.removeTap(onBus: 0)
             return false
         }
+    }
+
+    private func cancelTheVideosOwnSound(on input: AVAudioInputNode) {
+        guard !input.isVoiceProcessingEnabled else { return }
+        try? input.setVoiceProcessingEnabled(true)
+        input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
     }
 
     private func stopTheMicrophone() {
