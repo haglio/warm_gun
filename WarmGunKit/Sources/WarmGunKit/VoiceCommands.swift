@@ -1,7 +1,8 @@
 import Foundation
 
 public enum ToggledButton: Equatable, Sendable {
-    case ai, nonAI
+    case ai, nonAI, favorites
+    case action(String)
     case length(Set<VideoType>)
 }
 
@@ -10,7 +11,6 @@ public enum VoiceCommand: Equatable, Sendable {
     case pause, play
     case loop(LoopMode)
     case noFilter, actionOnScreen
-    case onlyAction(String)
     case flicks(Bool)
     case press(ToggledButton)
     case latest, shuffle
@@ -34,6 +34,7 @@ public struct HeardCommand: Equatable, Sendable {
 
     private static let asHeReadsIt: [(heard: String, read: String)] = [
         ("go now", "genau"),
+        ("loop one", "loop 1"),
         ("canal", "genau"),
         ("kenna", "kino"),
         ("good night", "genau"),
@@ -51,7 +52,7 @@ public struct VoiceVocabulary: Sendable {
 
     public init(labels: [String] = [], flickWord: String? = nil, screenTurns: Bool, quits: Bool) {
         var phrases: [String: VoiceCommand] = [:]
-        for label in labels { phrases[Self.spoken(label)] = .onlyAction(label) }
+        for label in labels { phrases[Self.spoken(label)] = .press(.action(label)) }
         func say(_ command: VoiceCommand, _ said: String...) {
             for phrase in said { phrases[phrase] = command }
         }
@@ -81,7 +82,8 @@ public struct VoiceVocabulary: Sendable {
         say(.loop(.seed), "seed")
         say(.latest, "latest")
         say(.shuffle, "shuffle")
-        say(.favorites(true), "favorites", "favorites on")
+        say(.press(.favorites), "favorites")
+        say(.favorites(true), "favorites on")
         say(.favorites(false), "favorites off")
         say(.lengths(VideoType.clips), "clips only")
         say(.lengths([.fullLength]), "full only")

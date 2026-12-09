@@ -137,7 +137,7 @@ not alone.
   Fun Time's own phrases for next, previous, trash, lock and unlock (each
   with "video" after it too); pause, play, stop and relief omnipause; the
   action and seed loops and their end; "kino" and "genau" for Videos and
-  the flicks, as Fun Time's modes; an action's name on its own, "lock
+  the flicks, as Fun Time's modes; "lock
   action" and "filter" for the action on screen, and "no filter"; latest,
   shuffle, favorites on and off; clips only, full only, clips and full
   (which narrow the non-AI videos, as those buttons do);
@@ -148,8 +148,10 @@ not alone.
 - **Every button answers to its own label**, said aloud: Videos and the
   flicks button (by the word it shows), AI, Non-AI, Clips, Full, All, "loop one" for 1,
   Action, Seed and, on the Mac, Portrait and Landscape; Shuffle, Latest,
-  Favorites and the action buttons already had Fun Time's words. A label
-  that toggles its button toggles it by voice too.
+  Favorites and the action buttons answer to their labels too. A label
+  that toggles its button toggles it by voice, Favorites and each action
+  included, though Fun Time's "favorites on" and "favorites off" still set
+  it outright (the owner's ruling, 2026-12-09).
 - **The Voice button** sits above pause on the controls, lit while Warm Gun
   listens, and starts off at every launch. A tap there while the controls
   are hidden is a center tap like any other.

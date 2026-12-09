@@ -645,6 +645,10 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private static func showsItsOwnWords(_ command: VoiceCommand) -> Bool {
+        command == .loop(.single) || command == .loop(.all)
+    }
+
     private static let timeForThePressToShow = Duration.milliseconds(60)
 
     private static let microphoneWontStart = "Voice couldn't start the microphone"
@@ -704,7 +708,7 @@ final class AppModel: ObservableObject {
                      + "then \(session.index) of \(session.playlist.count), the spoken video was "
                      + (before.onAim ? "still playing" : "no longer playing"))
         guard carried else { return }
-        if message?.id == shownBefore { flash(heard.shown, favorite: false) }
+        if message?.id == shownBefore || Self.showsItsOwnWords(heard.command) { flash(heard.shown, favorite: false) }
     }
 
     private func carryOut(_ command: VoiceCommand) -> Bool {
@@ -745,11 +749,13 @@ final class AppModel: ObservableObject {
                 return false
             }
             filters.disabledActions = Set(labelNames).subtracting(onScreen)
-        case .onlyAction(let label): filters.disabledActions = Set(labelNames).subtracting([label])
         case .noFilter: filters.disabledActions = []
         case .flicks(let flicks): filters.flicks = flicks
         case .press(.ai): filters.ai.toggle()
         case .press(.nonAI): filters.nonAI.toggle()
+        case .press(.favorites): filters.favoritesOnly.toggle()
+        case .press(.action(let label)):
+            if filters.disabledActions.remove(label) == nil { filters.disabledActions.insert(label) }
         case .press(.length(let types)): filters.setIncluded(types, !filters.includes(types))
         case .latest: filters.latest = true
         case .shuffle: filters.latest = false
