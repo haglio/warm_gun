@@ -96,7 +96,8 @@ not alone.
   player refuses outright leaves the disk and is skipped.
 - **The video plays with its sound and mixes with other audio**, so it never
   pauses what else the phone is playing; the device's own volume buttons are
-  its only volume control, with none in the app.
+  its only volume control, with none in the app. Like any video app, it plays
+  its sound even when the iPhone's ring/silent switch is set to silent.
 
 ## Gestures and the controls
 
