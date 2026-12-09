@@ -589,6 +589,7 @@ final class AppModel: ObservableObject {
 
     private func startListening() async {
         defer { voiceStarting = false }
+        try? await Task.sleep(for: Self.timeForThePressToShow)
         let allowed = await VoiceListener.allowed()
         noteForVoice(allowed ? "the microphone and speech recognition are allowed" : "permission refused")
         guard allowed else {
@@ -642,6 +643,8 @@ final class AppModel: ObservableObject {
                                   for: .seconds(6))
         }
     }
+
+    private static let timeForThePressToShow = Duration.milliseconds(60)
 
     private static let microphoneWontStart = "Voice couldn't start the microphone"
 
