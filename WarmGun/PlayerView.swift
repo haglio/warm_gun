@@ -139,11 +139,11 @@ private struct ControlsOverlay: View {
         ZStack {
             pinned(.topLeading) {
                 cluster {
-                    capsuleButton("Videos", selected: !filters.flicks) { update { $0.flicks = false } }
-                    capsuleButton(model.overlay.flickWords.many.capitalized, selected: filters.flicks) { update { $0.flicks = true } }
+                    wordButton("Videos", on: filterBinding(\.videos))
+                    wordButton(model.overlay.flickWords.many.capitalized, on: filterBinding(\.flicks))
                     wordButton("AI", on: filterBinding(\.ai))
                     wordButton("Non-AI", on: filterBinding(\.nonAI))
-                    if !filters.flicks && filters.nonAI {
+                    if filters.videos && filters.nonAI {
                         wordButton("Clips", on: typesBinding(VideoType.clips))
                         wordButton("Full", on: typesBinding([.fullLength]))
                     }

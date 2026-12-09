@@ -750,7 +750,11 @@ final class AppModel: ObservableObject {
             }
             filters.disabledActions = Set(labelNames).subtracting(onScreen)
         case .noFilter: filters.disabledActions = []
-        case .flicks(let flicks): filters.flicks = flicks
+        case .flicks(let flicks):
+            filters.flicks = flicks
+            filters.videos = !flicks
+        case .press(.videos): filters.videos.toggle()
+        case .press(.flicks): filters.flicks.toggle()
         case .press(.ai): filters.ai.toggle()
         case .press(.nonAI): filters.nonAI.toggle()
         case .press(.favorites): filters.favoritesOnly.toggle()

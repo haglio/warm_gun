@@ -200,7 +200,7 @@ extension PlaylistTests {
 
 extension PlaylistTests {
     @Test func theFiltersSurviveAJSONRoundTrip() throws {
-        let options = Filters(shape: .landscape, flicks: true, ai: false, favoritesOnly: true, types: [.short], latest: true,
+        let options = Filters(shape: .landscape, videos: false, flicks: true, ai: false, favoritesOnly: true, types: [.short], latest: true,
                                     maxBytes: 12_000_000)
 
         let data = try JSONEncoder().encode(options)
@@ -290,11 +290,12 @@ extension PlaylistTests {
             genau,
             PlaylistTests.file("1_sorted/alpha/portrait/video-small.mp4", size: 2_000_000, seconds: nil),
         ])
-        var options = Filters(shape: .portrait, flicks: true)
+        var options = Filters(shape: .portrait, videos: false, flicks: true)
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng)
                 == ["genau/clips/2D/AI/loop-one.mp4"])
         options.flicks = false
+        options.videos = true
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng)
                 == ["1_sorted/alpha/portrait/video-small.mp4"])
