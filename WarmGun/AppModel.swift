@@ -1,6 +1,5 @@
 import AVFoundation
 import Foundation
-import OSLog
 import WarmGunKit
 
 @MainActor
@@ -66,8 +65,6 @@ final class AppModel: ObservableObject {
     private var tracker = WatchTracker()
     private var flickClock = FlickClock()
     private var flickTicker: Task<Void, Never>?
-    private var flickClockState = ""
-    private static let flicksLog = Logger(subsystem: "com.cmloegcmluin.warmgun", category: "flicks")
     @Published private(set) var showing: String?
     private var planGeneration = 0
     @Published private var fetchFailures = FetchFailures()
@@ -863,16 +860,10 @@ final class AppModel: ObservableObject {
     }
 
     private func tickTheFlickClock() {
-        let state = flickClockStateNow
-        if state != flickClockState {
-            flickClockState = state
-            Self.flicksLog.notice("flick clock: \(state, privacy: .public)")
-        }
         guard waitingFor == nil, let path = showing, LibraryPaths.isGenauFlick(path),
               player.timeControlStatus == .playing else { return }
         let now = Date()
         let done = flickClock.tick(now: now, showing: path, holding: holdingTheVideo)
-        if done { Self.flicksLog.notice("flick clock: ten seconds shown, moving on") }
         for (event, eventPath) in tracker.sample(path: path, fraction: flickClock.shareShown, now: now) {
             journal(event.rawValue, eventPath)
         }
@@ -880,14 +871,6 @@ final class AppModel: ObservableObject {
     }
 
     private var holdingTheVideo: Bool { session.locked || settings.loopVideo }
-
-    private var flickClockStateNow: String {
-        guard let path = showing else { return "nothing showing" }
-        guard LibraryPaths.isGenauFlick(path) else { return "a video, not a flick" }
-        if waitingFor != nil { return "waiting for a download" }
-        return "player status \(player.timeControlStatus.rawValue), rate \(player.rate), "
-            + "locked \(session.locked), loop one \(settings.loopVideo)"
-    }
 
     func becameActive() {
         if !paused { engine.resume() }
