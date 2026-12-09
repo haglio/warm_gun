@@ -46,7 +46,7 @@ extension VoiceCommandsTests {
         ("action", .loop(.action)), ("seed", .loop(.seed)),
         ("portrait", .shape(.portrait)), ("landscape", .shape(.landscape)),
         ("latest", .latest), ("shuffle", .shuffle),
-        ("favorites", .favorites(true)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
+        ("favorites", .press(.favorites)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
         ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
         ("clips and full", .lengths(VideoType.clips.union([.fullLength]))),
         ("full and clips", .lengths(VideoType.clips.union([.fullLength]))),
@@ -76,11 +76,11 @@ extension VoiceCommandsTests {
 }
 
 extension VoiceCommandsTests {
-    @Test func anActionsNameOnItsOwnFiltersToThatAction() {
+    @Test func anActionsNameOnItsOwnTogglesItsButton() {
         let vocabulary = VoiceVocabulary(labels: ["Dancing", "Hula Hoop"], screenTurns: false, quits: true)
 
-        #expect(vocabulary.command(heard: "dancing") == HeardCommand(phrase: "dancing", command: .onlyAction("Dancing")))
-        #expect(vocabulary.command(heard: "hula hoop")?.command == .onlyAction("Hula Hoop"))
+        #expect(vocabulary.command(heard: "dancing") == HeardCommand(phrase: "dancing", command: .press(.action("Dancing"))))
+        #expect(vocabulary.command(heard: "hula hoop")?.command == .press(.action("Hula Hoop")))
     }
 
     @Test func anActionNamedLikeACommandKeepsTheCommand() {
@@ -98,6 +98,7 @@ extension VoiceCommandsTests {
         #expect(Self.onTheMac.command(heard: "next video")?.shown == "next video")
         #expect(Self.onTheMac.command(heard: "go now mode")?.shown == "genau mode")
         #expect(Self.onTheMac.command(heard: "Canal")?.shown == "genau")
+        #expect(Self.onTheMac.command(heard: "loop one")?.shown == "loop 1")
         #expect(Self.onTheMac.command(heard: "Kenna")?.shown == "kino")
         #expect(Self.onTheMac.command(heard: "Good night.")?.shown == "genau")
     }
