@@ -61,3 +61,9 @@ extension HeldPressTests {
         #expect(press.ended(.released, at: start.addingTimeInterval(0.1)) == .tap(.previous))
     }
 }
+
+extension HeldPressTests {
+    @Test func onlyLeftAndRightCanBeHeld() {
+        #expect(HeldPress.holdable == [.previous, .next])
+    }
+}

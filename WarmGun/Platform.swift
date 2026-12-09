@@ -313,7 +313,7 @@ final class HeldKeys {
         default: nil
         }
         return TapKeys.action(arrow: arrow, letter: event.charactersIgnoringModifiers?.first,
-                              among: [.previous, .next])
+                              among: HeldPress.holdable)
     }
     #endif
 }
