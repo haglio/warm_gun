@@ -692,7 +692,12 @@ final class AppModel: ObservableObject {
             return
         }
         let shownBefore = message?.id
-        guard carryOut(heard.command) else { return }
+        let before = (index: session.index, count: session.playlist.count, onAim: session.current == voiceAim)
+        let carried = carryOut(heard.command)
+        noteForVoice("\(heard.command): carried out \(carried), run position \(before.index) of \(before.count) "
+                     + "then \(session.index) of \(session.playlist.count), the spoken video was "
+                     + (before.onAim ? "still playing" : "no longer playing"))
+        guard carried else { return }
         if message?.id == shownBefore { flash(heard.shown, favorite: false) }
     }
 
