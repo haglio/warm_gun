@@ -7,7 +7,9 @@ icon=AppIconPreview; (( production )) && icon=AppIcon
 APP="$PWD/build/Build/Products/Release/Warm Gun.app"
 
 if (( production )); then
-  DEST="$HOME/Applications/Warm Gun.app"
+  DEST=$(sed -n 's/^mac-app = { path = "\([^"]*\)".*/\1/p' pyproject.toml)
+  DEST=${DEST/#\~/$HOME}
+  [[ -n "$DEST" ]] || { echo "pyproject.toml names no mac-app path" >&2; exit 1; }
 else
   DEST="$APP"
 fi
@@ -30,4 +32,4 @@ else
   echo "Built the preview at $DEST"
 fi
 new_instance_even_beside_production=-n
-if [[ "${OPEN:-1}" != 0 ]]; then open $new_instance_even_beside_production "$DEST"; fi
+if [[ "${OPEN:-1}" != 0 && -z "${HAGLIO_UPKEEP:-}" ]]; then open $new_instance_even_beside_production "$DEST"; fi
