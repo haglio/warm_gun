@@ -1,5 +1,6 @@
 # What app_support's production updater reads about this checkout. On a Mac it
-# runs install_mac.sh after moving the code, and never while the app runs; the
-# script reads the app's path from this line.
+# runs install_mac.sh and then install.sh after moving the code, never while the
+# Mac app runs; install_mac.sh reads the app's path from this line.
 [tool.haglio.production]
 mac-app = { path = "~/Applications/Warm Gun.app", installed-by = "install_mac.sh" }
+iphone-app = { installed-by = "install.sh" }

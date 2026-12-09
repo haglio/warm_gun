@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 
 (cd WarmGunKit && swift test)
 python3 -m unittest -q tools.test_gates
+python3 -m unittest -q tools.test_phone
 python3 tools/gates.py
 python3 -m unittest -q tools.test_voice_parity
 python3 tools/voice_parity.py
