@@ -55,3 +55,14 @@ extension FastPlayTests {
         #expect(FastPlay.move(ready: true, canPlayFast: true, playingAt: 0, wanted: 8, from: 0) == .play)
     }
 }
+
+extension FastPlayTests {
+    @Test func holdingLongerDoublesTheSpeedEveryTwoSecondsUpToSixtyFourTimes() {
+        #expect(FastPlay.rate(heldFor: 0) == 8)
+        #expect(FastPlay.rate(heldFor: 1.9) == 8)
+        #expect(FastPlay.rate(heldFor: 2) == 16)
+        #expect(FastPlay.rate(heldFor: 4) == 32)
+        #expect(FastPlay.rate(heldFor: 6) == 64)
+        #expect(FastPlay.rate(heldFor: 60) == 64)
+    }
+}

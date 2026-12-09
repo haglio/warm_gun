@@ -98,14 +98,17 @@ final class PlayerEngine {
         paused ? player.pause() : player.play()
     }
 
-    private func drive(_ item: AVPlayerItem, rate: Double) async {
+    private func drive(_ item: AVPlayerItem, rate startRate: Double) async {
         let clock = ContinuousClock()
-        var last = clock.now
+        let heldSince = clock.now
+        let direction: Double = startRate < 0 ? -1 : 1
+        var last = heldSince
         var planned = item.currentTime().seconds
         while !Task.isCancelled, player.currentItem === item {
             let now = clock.now
             let elapsed = (now - last) / .seconds(1)
             last = now
+            let rate = direction * FastPlay.rate(heldFor: (now - heldSince) / .seconds(1))
             let duration = item.duration.seconds
             let move = FastPlay.move(ready: item.status == .readyToPlay,
                                      canPlayFast: rate > 0 ? item.canPlayFastForward : item.canPlayFastReverse,
