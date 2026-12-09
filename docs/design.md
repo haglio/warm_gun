@@ -145,6 +145,11 @@ not alone.
   which the phone, whose shape turns with it and which cannot quit, does
   not. Fun Time's words for the OSR2, VR, sound and its modes have nothing
   to act on here.
+- **Every button answers to its own label**, said aloud: Videos and the
+  flicks button (by the word it shows), AI, Non-AI, Clips, Full, All, 1,
+  Action, Seed and, on the Mac, Portrait and Landscape; Shuffle, Latest,
+  Favorites and the action buttons already had Fun Time's words. A label
+  that toggles its button toggles it by voice too.
 - **The Voice button** sits above pause on the controls, lit while Warm Gun
   listens, and starts off at every launch. A tap there while the controls
   are hidden is a center tap like any other.

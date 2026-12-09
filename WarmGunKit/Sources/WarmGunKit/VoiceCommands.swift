@@ -1,5 +1,10 @@
 import Foundation
 
+public enum ToggledButton: Equatable, Sendable {
+    case ai, nonAI
+    case length(Set<VideoType>)
+}
+
 public enum VoiceCommand: Equatable, Sendable {
     case next, previous, trash, lock, unlock
     case pause, play
@@ -7,6 +12,7 @@ public enum VoiceCommand: Equatable, Sendable {
     case noFilter, actionOnScreen
     case onlyAction(String)
     case flicks(Bool)
+    case press(ToggledButton)
     case latest, shuffle
     case favorites(Bool)
     case lengths(Set<VideoType>)
@@ -43,7 +49,7 @@ public struct VoiceVocabulary: Sendable {
     private let phrases: [String: VoiceCommand]
     private let byLetters: [String: HeardCommand]
 
-    public init(labels: [String] = [], screenTurns: Bool, quits: Bool) {
+    public init(labels: [String] = [], flickWord: String? = nil, screenTurns: Bool, quits: Bool) {
         var phrases: [String: VoiceCommand] = [:]
         for label in labels { phrases[Self.spoken(label)] = .onlyAction(label) }
         func say(_ command: VoiceCommand, _ said: String...) {
@@ -63,6 +69,16 @@ public struct VoiceVocabulary: Sendable {
         say(.actionOnScreen, "lock action", "action lock", "filter")
         say(.flicks(false), "kino", "kino mode", "kenna", "kenna mode")
         say(.flicks(true), "genau", "genau mode", "go now", "go now mode", "canal", "canal mode", "good night", "good night mode")
+        say(.flicks(false), "videos")
+        if let flickWord { say(.flicks(true), Self.spoken(flickWord)) }
+        say(.press(.ai), "ai")
+        say(.press(.nonAI), "non ai")
+        say(.press(.length(VideoType.clips)), "clips")
+        say(.press(.length([.fullLength])), "full")
+        say(.loop(.all), "all")
+        say(.loop(.single), "one", "1")
+        say(.loop(.action), "action")
+        say(.loop(.seed), "seed")
         say(.latest, "latest")
         say(.shuffle, "shuffle")
         say(.favorites(true), "favorites", "favorites on")
@@ -72,8 +88,8 @@ public struct VoiceVocabulary: Sendable {
         say(.lengths(VideoType.clips.union([.fullLength])), "clips and full", "full and clips")
         say(.voiceOff, "voice off", "mic off")
         if !screenTurns {
-            say(.shape(.portrait), "portrait only", "only portrait")
-            say(.shape(.landscape), "landscape only", "only landscape")
+            say(.shape(.portrait), "portrait only", "only portrait", "portrait")
+            say(.shape(.landscape), "landscape only", "only landscape", "landscape")
         }
         if quits { say(.quit, "quit") }
         self.phrases = phrases
