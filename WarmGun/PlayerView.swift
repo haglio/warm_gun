@@ -344,11 +344,11 @@ private struct KeyboardShortcuts: View {
     var body: some View {
         Group {
             if !Platform.holdsKeys {
-                gesture(.previous, .leftArrow, "a")
-                gesture(.next, .rightArrow, "d")
+                gesture(.previous)
+                gesture(.next)
             }
-            gesture(.trash, .upArrow, "w")
-            gesture(.lock, .downArrow, "s")
+            gesture(.trash)
+            gesture(.lock)
             Button("Loop") { model.cycleLoop() }
                 .keyboardShortcut("e", modifiers: [])
             Button("Pause") { model.togglePause() }
@@ -370,11 +370,22 @@ private struct KeyboardShortcuts: View {
     }
 
     @ViewBuilder
-    private func gesture(_ action: TapAction, _ arrow: KeyEquivalent, _ letter: KeyEquivalent) -> some View {
-        Button(String(describing: action)) { model.tap(action) }
-            .keyboardShortcut(arrow, modifiers: [])
-        Button(String(describing: action)) { model.tap(action) }
-            .keyboardShortcut(letter, modifiers: [])
+    private func gesture(_ action: TapAction) -> some View {
+        if let keys = TapKeys.of(action) {
+            Button(String(describing: action)) { model.tap(action) }
+                .keyboardShortcut(Self.key(keys.arrow), modifiers: [])
+            Button(String(describing: action)) { model.tap(action) }
+                .keyboardShortcut(KeyEquivalent(keys.letter), modifiers: [])
+        }
+    }
+
+    private static func key(_ arrow: TapKeys.Arrow) -> KeyEquivalent {
+        switch arrow {
+        case .left: .leftArrow
+        case .right: .rightArrow
+        case .up: .upArrow
+        case .down: .downArrow
+        }
     }
 }
 
