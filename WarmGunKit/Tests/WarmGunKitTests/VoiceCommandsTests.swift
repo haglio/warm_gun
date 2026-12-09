@@ -40,6 +40,11 @@ extension VoiceCommandsTests {
         ("genau", .flicks(true)), ("genau mode", .flicks(true)), ("go now", .flicks(true)), ("go now mode", .flicks(true)),
         ("canal", .flicks(true)), ("canal mode", .flicks(true)),
         ("good night", .flicks(true)), ("good night mode", .flicks(true)),
+        ("videos", .flicks(false)),
+        ("ai", .press(.ai)), ("non ai", .press(.nonAI)), ("clips", .press(.length(VideoType.clips))), ("full", .press(.length([.fullLength]))),
+        ("all", .loop(.all)), ("one", .loop(.single)), ("1", .loop(.single)),
+        ("action", .loop(.action)), ("seed", .loop(.seed)),
+        ("portrait", .shape(.portrait)), ("landscape", .shape(.landscape)),
         ("latest", .latest), ("shuffle", .shuffle),
         ("favorites", .favorites(true)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
         ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
@@ -103,5 +108,23 @@ extension VoiceCommandsTests {
         let heard = Self.funTimesWordsForWhatWarmGunDoes.map(\.0)
             .filter { Self.onTheMac.command(heard: $0)!.heardWhilePaused }
         #expect(Set(heard) == ["play", "resume", "un pause", "omni play", "stop", "relief omni pause", "quit"])
+    }
+}
+
+extension VoiceCommandsTests {
+    @Test func theWordOnTheFlicksButtonPressesIt() {
+        let vocabulary = VoiceVocabulary(flickWord: "Wiggles", screenTurns: false, quits: true)
+
+        #expect(vocabulary.command(heard: "wiggles") == HeardCommand(phrase: "wiggles", command: .flicks(true)))
+    }
+
+    @Test func aPhoneHearsNoWordsForTheShapeButtonsItDoesNotHave() {
+        #expect(Self.onThePhone.command(heard: "portrait") == nil)
+        #expect(Self.onThePhone.command(heard: "landscape") == nil)
+    }
+
+    @Test func noWordWithAnAIWrittenInItIsMistakenForAnother() {
+        #expect(Self.onTheMac.command(heard: "A.I.")?.command == .press(.ai))
+        #expect(Self.onTheMac.command(heard: "Non-AI")?.command == .press(.nonAI))
     }
 }

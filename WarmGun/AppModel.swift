@@ -608,7 +608,8 @@ final class AppModel: ObservableObject {
     }
 
     private var vocabulary: VoiceVocabulary {
-        VoiceVocabulary(labels: labelNames, screenTurns: Platform.screenTurns, quits: Platform.quits)
+        VoiceVocabulary(labels: labelNames, flickWord: overlay.flickWords.many, screenTurns: Platform.screenTurns,
+                        quits: Platform.quits)
     }
 
     private func listen() -> Bool {
@@ -747,6 +748,9 @@ final class AppModel: ObservableObject {
         case .onlyAction(let label): filters.disabledActions = Set(labelNames).subtracting([label])
         case .noFilter: filters.disabledActions = []
         case .flicks(let flicks): filters.flicks = flicks
+        case .press(.ai): filters.ai.toggle()
+        case .press(.nonAI): filters.nonAI.toggle()
+        case .press(.length(let types)): filters.setIncluded(types, !filters.includes(types))
         case .latest: filters.latest = true
         case .shuffle: filters.latest = false
         case .favorites(let only): filters.favoritesOnly = only
