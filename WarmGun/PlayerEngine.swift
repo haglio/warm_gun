@@ -24,6 +24,7 @@ final class PlayerEngine {
     private var statusObservations: [NSKeyValueObservation] = []
     private var fast: FastHold?
     private var driving: Task<Void, Never>?
+    private var flickRate: Float?
 
     private struct FastHold {
         let rate: Double
@@ -70,7 +71,7 @@ final class PlayerEngine {
             pace(item, asAFlick: pacedAsAFlick)
         }
         stage(next)
-        if autoplay && fast == nil { player.play() }
+        if autoplay && fast == nil { playOn() }
     }
 
     func pause() {
@@ -83,7 +84,7 @@ final class PlayerEngine {
 
     /// AVPlayer does not resume by itself.
     func resume() {
-        player.play()
+        playOn()
     }
 
     func playFast(_ rate: Double, paused: Bool) {
@@ -96,7 +97,7 @@ final class PlayerEngine {
     func endFastPlay(paused: Bool) {
         guard fast != nil else { return }
         stopFastPlay()
-        paused ? player.pause() : player.play()
+        paused ? player.pause() : playOn()
     }
 
     private func drive(_ item: AVPlayerItem, rate startRate: Double) async {
@@ -127,7 +128,7 @@ final class PlayerEngine {
                 player.pause()
                 planned = FastPlay.stepped(from: planned, rate: rate, after: elapsed, within: duration)
                 if rate > 0, planned >= duration {
-                    player.rate = player.defaultRate
+                    playOn()
                     return
                 }
                 await seekToTheKeyframe(of: item, at: planned, rate: rate)
@@ -155,7 +156,7 @@ final class PlayerEngine {
     private func cutFastPlay() {
         guard let cut = fast else { return }
         stopFastPlay()
-        if cut.paused { player.pause() } else { player.rate = player.defaultRate }
+        if cut.paused { player.pause() } else { playOn() }
         onFastPlayCut?()
     }
 
@@ -180,14 +181,33 @@ final class PlayerEngine {
     }
 
     private func pace(_ item: AVPlayerItem, asAFlick flick: Bool) {
+        flickRate = nil
         player.defaultRate = 1
         guard flick else { return }
         Task { [weak self] in
-            guard let length = try? await item.asset.load(.duration), let self,
-                  self.player.currentItem === item else { return }
-            self.player.defaultRate = Float(FlickPace.rate(forFlickLasting: length.seconds))
-            if self.player.rate != 0, self.fast == nil { self.player.rate = self.player.defaultRate }
+            guard let length = try? await item.asset.load(.duration) else { return }
+            while item.status == .unknown { try? await Task.sleep(for: .milliseconds(20)) }
+            guard let self, self.player.currentItem === item, item.status == .readyToPlay else { return }
+            let rate = Float(FlickPace.rate(forFlickLasting: length.seconds))
+            self.player.defaultRate = rate
+            self.flickRate = rate
+            let playing = self.player.rate != 0
+            await self.seekToTheLastFrame(of: item)
+            if playing, self.fast == nil { self.playOn() }
         }
+    }
+
+    private var playsBackward: Bool {
+        flickRate != nil && player.currentItem?.canPlayReverse == true
+    }
+
+    private func playOn() {
+        guard playsBackward, let flickRate else { player.play(); return }
+        player.rate = -flickRate
+    }
+
+    private func seekToTheLastFrame(of item: AVPlayerItem) async {
+        await item.seek(to: item.duration, toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
     /// AVQueuePlayer counts reaching the start backward as an end, and an end with nothing staged empties the queue.
@@ -213,6 +233,13 @@ final class PlayerEngine {
         cutFastPlay()
         guard loop || stagedURL == nil else { return }
         if !loop { onFinished?() }
+        if playsBackward {
+            Task { [weak self] in
+                await self?.seekToTheLastFrame(of: item)
+                if !paused { self?.playOn() }
+            }
+            return
+        }
         item.seek(to: .zero, completionHandler: nil)
         if !paused { player.play() }
     }
