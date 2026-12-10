@@ -188,9 +188,6 @@
         "orientation"
       ],
       "keep": [
-        "beginGeneratingDeviceOrientationNotifications",
-        "orientationDidChangeNotification",
-        "UIDevice.current.orientation",
         "\"orientation\""
       ]
     },

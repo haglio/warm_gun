@@ -8,31 +8,6 @@ import AppKit
 #endif
 
 enum Platform {
-    #if os(iOS)
-    static let screenTurns = true
-    #else
-    static let screenTurns = false
-    #endif
-
-    static var showsShapeButtons: Bool { !screenTurns }
-
-    /// UIDevice's notification arrives even when a layout pass does not.
-    static func observeRotation(_ onTurn: @escaping @MainActor (Bool) -> Void) {
-        #if os(iOS)
-        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-        NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification,
-                                               object: nil, queue: .main) { _ in
-            Task { @MainActor in
-                switch UIDevice.current.orientation {
-                case .portrait, .portraitUpsideDown: onTurn(false)
-                case .landscapeLeft, .landscapeRight: onTurn(true)
-                default: break
-                }
-            }
-        }
-        #endif
-    }
-
     /// AVAudioSession's default solo-ambient category pauses other audio the moment playback starts.
     static func configurePlaybackToMixWithOtherAudio() {
         #if os(iOS)

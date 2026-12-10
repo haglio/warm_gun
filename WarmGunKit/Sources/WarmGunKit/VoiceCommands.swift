@@ -4,6 +4,7 @@ public enum ToggledButton: Equatable, Sendable {
     case videos, flicks, ai, nonAI, favorites
     case action(String)
     case length(Set<VideoType>)
+    case shape(VideoShape)
 }
 
 public enum VoiceCommand: Equatable, Sendable {
@@ -16,7 +17,7 @@ public enum VoiceCommand: Equatable, Sendable {
     case latest, shuffle
     case favorites(Bool)
     case lengths(Set<VideoType>)
-    case shape(VideoShape)
+    case shapes(Set<VideoShape>)
     case voiceOff, quit
 }
 
@@ -50,7 +51,7 @@ public struct VoiceVocabulary: Sendable {
     private let phrases: [String: VoiceCommand]
     private let byLetters: [String: HeardCommand]
 
-    public init(labels: [String] = [], flickWord: String? = nil, screenTurns: Bool, quits: Bool) {
+    public init(labels: [String] = [], flickWord: String? = nil, quits: Bool) {
         var phrases: [String: VoiceCommand] = [:]
         for label in labels { phrases[Self.spoken(label)] = .press(.action(label)) }
         func say(_ command: VoiceCommand, _ said: String...) {
@@ -89,10 +90,11 @@ public struct VoiceVocabulary: Sendable {
         say(.lengths([.fullLength]), "full only")
         say(.lengths(VideoType.clips.union([.fullLength])), "clips and full", "full and clips")
         say(.voiceOff, "voice off", "mic off")
-        if !screenTurns {
-            say(.shape(.portrait), "portrait only", "only portrait", "portrait")
-            say(.shape(.landscape), "landscape only", "only landscape", "landscape")
-        }
+        say(.press(.shape(.portrait)), "portrait")
+        say(.press(.shape(.landscape)), "landscape")
+        say(.shapes([.portrait]), "portrait only", "only portrait")
+        say(.shapes([.landscape]), "landscape only", "only landscape")
+        say(.shapes([.portrait, .landscape]), "portrait and landscape", "landscape and portrait")
         if quits { say(.quit, "quit") }
         self.phrases = phrases
         byLetters = Dictionary(phrases.map { (Self.letters(of: $0.key), HeardCommand(phrase: $0.key, command: $0.value)) },

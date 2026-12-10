@@ -22,7 +22,7 @@ import Testing
     }
 
     @Test func theVideosAndFlicksButtonsEachTakeTheirOwnInAndOut() {
-        var options = Filters(shape: .landscape)
+        var options = Filters(shapes: [.landscape])
         #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo])
         options.flicks = true
         #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo, Self.aiFlick, Self.nonAIFlick])
@@ -40,7 +40,7 @@ import Testing
     }
 
     @Test func theAIAndNonAIButtonsNarrowVideosAndFlicksAlike() {
-        var options = Filters(shape: .landscape)
+        var options = Filters(shapes: [.landscape])
         options.nonAI = false
         #expect(Self.built(options) == [Self.aiVideo])
         options.flicks = true
@@ -55,7 +55,7 @@ import Testing
     }
 
     @Test func clipsAndFullNarrowOnlyTheNonAIVideos() {
-        var options = Filters(shape: .landscape)
+        var options = Filters(shapes: [.landscape])
         options.setIncluded(VideoType.clips, false)
         #expect(Self.built(options) == [Self.aiVideo, Self.nonAIVideo])
         options.setIncluded(VideoType.clips, true)

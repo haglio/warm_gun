@@ -6,7 +6,7 @@ struct Settings: Codable, Equatable {
     var username = ""
     var libraryPath = ""
     var syncFolder = "/WarmGun"
-    var filters = Filters(shape: Platform.defaultShape)
+    var filters = Filters(shapes: [Platform.defaultShape])
     var loopVideo = false
     var cacheCapMB = 2048
     var prefetchAhead = 12

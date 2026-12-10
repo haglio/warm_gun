@@ -28,13 +28,26 @@ extension PlaylistTests {
             Self.file("1_sorted/gamma/portrait/video-three.mp4"),
         ])
 
-        let portrait = PlaylistBuilder.build(catalog: catalog, options: Filters(shape: .portrait),
+        let portrait = PlaylistBuilder.build(catalog: catalog, options: Filters(shapes: [.portrait]),
                                              favoriteKeys: [], trash: [], weights: WatchWeights(), rng: &rng)
-        let landscape = PlaylistBuilder.build(catalog: catalog, options: Filters(shape: .landscape),
+        let landscape = PlaylistBuilder.build(catalog: catalog, options: Filters(shapes: [.landscape]),
                                               favoriteKeys: [], trash: [], weights: WatchWeights(), rng: &rng)
 
         #expect(portrait.sorted() == ["1_sorted/alpha/portrait/video-one.mp4", "1_sorted/gamma/portrait/video-three.mp4"])
         #expect(landscape == ["1_sorted/beta/landscape/video-two.mp4"])
+    }
+
+    @Test func withPortraitAndLandscapeBothLitBothShapesPlay() {
+        var rng = PlaylistSeededRNG(seed: 1)
+        let catalog = Catalog(files: [
+            Self.file("1_sorted/alpha/portrait/video-one.mp4"),
+            Self.file("1_sorted/beta/landscape/video-two.mp4"),
+        ])
+
+        let both = PlaylistBuilder.build(catalog: catalog, options: Filters(shapes: [.portrait, .landscape]),
+                                         favoriteKeys: [], trash: [], weights: WatchWeights(), rng: &rng)
+
+        #expect(both.sorted() == ["1_sorted/alpha/portrait/video-one.mp4", "1_sorted/beta/landscape/video-two.mp4"])
     }
 }
 
@@ -163,7 +176,7 @@ extension PlaylistTests {
             Self.file("1_sorted/gamma/portrait/video-six.mp4", seconds: 6.0),
         ])
         let favorites: Set<String> = ["video-one", "video-two", "video-three", "video-five", "video-six"]
-        var options = Filters(shape: .portrait, favoritesOnly: true)
+        var options = Filters(shapes: [.portrait], favoritesOnly: true)
 
         let strict = PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: favorites,
                                            trash: ["1_sorted/alpha/portrait/video-two.mp4"],
@@ -200,7 +213,7 @@ extension PlaylistTests {
 
 extension PlaylistTests {
     @Test func theFiltersSurviveAJSONRoundTrip() throws {
-        let options = Filters(shape: .landscape, videos: false, flicks: true, ai: false, favoritesOnly: true, types: [.short], latest: true,
+        let options = Filters(shapes: [.portrait, .landscape], videos: false, flicks: true, ai: false, favoritesOnly: true, types: [.short], latest: true,
                                     maxBytes: 12_000_000)
 
         let data = try JSONEncoder().encode(options)
@@ -213,7 +226,7 @@ extension PlaylistTests {
     @Test func persistedFiltersFromBeforeANewSwitchStillDecode() throws {
         let old = Data(#"{"orientation":"landscape","favoritesOnly":true}"#.utf8)
         let options = try JSONDecoder().decode(Filters.self, from: old)
-        #expect(options.shape == .landscape)
+        #expect(options.shapes == [.landscape])
         #expect(options.favoritesOnly)
         #expect(options.maxBytes == 25_000_000)
     }
@@ -260,7 +273,7 @@ extension PlaylistTests {
             Self.nonAI("non_AI/alpha/scene-a.mp4"),
             Self.nonAI("non_AI/alpha/scene-b.mp4"),
         ])
-        var options = Filters(shape: .landscape)
+        var options = Filters(shapes: [.landscape])
         options.types = [.excerpt]
 
         let built = PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
@@ -290,11 +303,11 @@ extension PlaylistTests {
             genau,
             PlaylistTests.file("1_sorted/alpha/portrait/video-small.mp4", size: 2_000_000, seconds: nil),
         ])
-        var options = Filters(shape: .landscape, videos: false, flicks: true)
+        var options = Filters(shapes: [.landscape], videos: false, flicks: true)
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng)
                 == ["genau/clips/2D/AI/loop-one.mp4"])
-        options.shape = .portrait
+        options.shapes = [.portrait]
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng).isEmpty)
         options.flicks = false
@@ -325,7 +338,7 @@ extension PlaylistTests {
         #expect(overlay.lane(for: tall.path)?.shape == .portrait)
 
         var rng = PlaylistSeededRNG(seed: 13)
-        var options = Filters(shape: .landscape)
+        var options = Filters(shapes: [.landscape])
         options.types = [.excerpt]
         let catalog = Catalog(files: [Self.nonAI("non_AI/alpha/special/scene-one.mp4"),
                                       Self.nonAI("non_AI/beta/scene-three.mp4")])
@@ -343,7 +356,7 @@ extension PlaylistTests {
             Self.nonAI("non_AI/tall/scene-two.mp4"),
             PlaylistTests.file("1_sorted/alpha/portrait/video-huge.mp4", size: 300_000_000, seconds: 40),
         ])
-        var options = Filters(shape: .portrait)
+        var options = Filters(shapes: [.portrait])
         options.types = [.fullLength]
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), overlay: overlay, rng: &rng)
@@ -454,8 +467,8 @@ extension PlaylistTests {
         let flick = Catalog(files: [LibraryFile(path: "genau/clips/2D/AI/loop-one.mp4", fileID: 9,
                                                 size: 2_000_000, modified: Date(timeIntervalSince1970: 0),
                                                 duration: nil, videoCodec: nil, width: 1920, height: 1080)]).videos[0]
-        let portrait = Filters(shape: .portrait)
-        let landscape = Filters(shape: .landscape)
+        let portrait = Filters(shapes: [.portrait])
+        let landscape = Filters(shapes: [.landscape])
 
         #expect(PlaylistBuilder.playsInShape(upright, options: portrait, overlay: overlay))
         #expect(!PlaylistBuilder.playsInShape(upright, options: landscape, overlay: overlay))
@@ -489,11 +502,11 @@ extension PlaylistTests {
         let catalog = Catalog(files: [LibraryFile(path: wide, fileID: 9, size: 2_000_000,
                                                   modified: Date(timeIntervalSince1970: 0), duration: nil,
                                                   videoCodec: nil, width: nil, height: nil)])
-        var options = Filters(shape: .landscape, videos: false, flicks: true)
+        var options = Filters(shapes: [.landscape], videos: false, flicks: true)
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [], trash: [],
                                       weights: WatchWeights(), recordedShapes: [wide: .landscape], rng: &rng)
                 == [wide])
-        options.shape = .portrait
+        options.shapes = [.portrait]
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [], trash: [],
                                       weights: WatchWeights(), recordedShapes: [wide: .landscape], rng: &rng)
                 .isEmpty)

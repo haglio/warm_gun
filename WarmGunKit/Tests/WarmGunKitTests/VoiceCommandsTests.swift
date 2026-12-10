@@ -2,8 +2,8 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct VoiceCommandsTests {
-    static let onTheMac = VoiceVocabulary(screenTurns: false, quits: true)
-    static let onThePhone = VoiceVocabulary(screenTurns: true, quits: false)
+    static let onTheMac = VoiceVocabulary(quits: true)
+    static let onThePhone = VoiceVocabulary(quits: false)
 
     @Test func aSpokenWordNamesItsCommandWhateverItsCapitalsAndPunctuation() {
         #expect(Self.onTheMac.command(heard: "Next.")?.command == .next)
@@ -44,14 +44,16 @@ extension VoiceCommandsTests {
         ("ai", .press(.ai)), ("non ai", .press(.nonAI)), ("clips", .press(.length(VideoType.clips))), ("full", .press(.length([.fullLength]))),
         ("all", .loop(.all)), ("loop one", .loop(.single)), ("loop 1", .loop(.single)),
         ("action", .loop(.action)), ("seed", .loop(.seed)),
-        ("portrait", .shape(.portrait)), ("landscape", .shape(.landscape)),
+        ("portrait", .press(.shape(.portrait))), ("landscape", .press(.shape(.landscape))),
         ("latest", .latest), ("shuffle", .shuffle),
         ("favorites", .press(.favorites)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
         ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
         ("clips and full", .lengths(VideoType.clips.union([.fullLength]))),
         ("full and clips", .lengths(VideoType.clips.union([.fullLength]))),
-        ("portrait only", .shape(.portrait)), ("only portrait", .shape(.portrait)),
-        ("landscape only", .shape(.landscape)), ("only landscape", .shape(.landscape)),
+        ("portrait only", .shapes([.portrait])), ("only portrait", .shapes([.portrait])),
+        ("landscape only", .shapes([.landscape])), ("only landscape", .shapes([.landscape])),
+        ("portrait and landscape", .shapes([.portrait, .landscape])),
+        ("landscape and portrait", .shapes([.portrait, .landscape])),
         ("voice off", .voiceOff), ("mic off", .voiceOff),
         ("quit", .quit),
     ]
@@ -67,24 +69,23 @@ extension VoiceCommandsTests {
 }
 
 extension VoiceCommandsTests {
-    @Test func aPhoneTurnsItsOwnShapeAndCannotQuitSoItHearsNoWordsForEither() {
-        for phrase in ["portrait only", "only landscape", "quit"] {
-            #expect(Self.onThePhone.command(heard: phrase) == nil)
-        }
+    @Test func aPhoneCannotQuitSoItHearsNoWordForIt() {
+        #expect(Self.onThePhone.command(heard: "quit") == nil)
         #expect(Self.onThePhone.command(heard: "next")?.command == .next)
+        #expect(Self.onThePhone.command(heard: "portrait and landscape")?.command == .shapes([.portrait, .landscape]))
     }
 }
 
 extension VoiceCommandsTests {
     @Test func anActionsNameOnItsOwnTogglesItsButton() {
-        let vocabulary = VoiceVocabulary(labels: ["Dancing", "Hula Hoop"], screenTurns: false, quits: true)
+        let vocabulary = VoiceVocabulary(labels: ["Dancing", "Hula Hoop"], quits: true)
 
         #expect(vocabulary.command(heard: "dancing") == HeardCommand(phrase: "dancing", command: .press(.action("Dancing"))))
         #expect(vocabulary.command(heard: "hula hoop")?.command == .press(.action("Hula Hoop")))
     }
 
     @Test func anActionNamedLikeACommandKeepsTheCommand() {
-        let vocabulary = VoiceVocabulary(labels: ["Shuffle"], screenTurns: false, quits: true)
+        let vocabulary = VoiceVocabulary(labels: ["Shuffle"], quits: true)
 
         #expect(vocabulary.command(heard: "shuffle")?.command == .shuffle)
     }
@@ -114,14 +115,14 @@ extension VoiceCommandsTests {
 
 extension VoiceCommandsTests {
     @Test func theWordOnTheFlicksButtonPressesIt() {
-        let vocabulary = VoiceVocabulary(flickWord: "Wiggles", screenTurns: false, quits: true)
+        let vocabulary = VoiceVocabulary(flickWord: "Wiggles", quits: true)
 
         #expect(vocabulary.command(heard: "wiggles") == HeardCommand(phrase: "wiggles", command: .press(.flicks)))
     }
 
-    @Test func aPhoneHearsNoWordsForTheShapeButtonsItDoesNotHave() {
-        #expect(Self.onThePhone.command(heard: "portrait") == nil)
-        #expect(Self.onThePhone.command(heard: "landscape") == nil)
+    @Test func aPhoneHearsTheWordsOnItsShapeButtonsAsTheMacDoes() {
+        #expect(Self.onThePhone.command(heard: "portrait")?.command == .press(.shape(.portrait)))
+        #expect(Self.onThePhone.command(heard: "landscape")?.command == .press(.shape(.landscape)))
     }
 
     @Test func noWordWithAnAIWrittenInItIsMistakenForAnother() {

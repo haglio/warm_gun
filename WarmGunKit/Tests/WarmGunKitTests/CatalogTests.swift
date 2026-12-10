@@ -100,3 +100,12 @@ extension CatalogTests {
         #expect(VideoShape.landscape.label == "Landscape")
     }
 }
+
+extension CatalogTests {
+    @Test func theWordsForWhatPlaysNamePortraitBeforeLandscapeAndNothingWhenNeitherIsLit() {
+        #expect(VideoShape.wordsForWhatPlays([.portrait]) == "Portrait")
+        #expect(VideoShape.wordsForWhatPlays([.landscape]) == "Landscape")
+        #expect(VideoShape.wordsForWhatPlays([.landscape, .portrait]) == "Portrait and Landscape")
+        #expect(VideoShape.wordsForWhatPlays([]) == nil)
+    }
+}
