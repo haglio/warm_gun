@@ -2,8 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source tools/require_overlay.sh
-production=0; [[ -d .git ]] && production=1
-icon=AppIconPreview; (( production )) && icon=AppIcon
 APP="$PWD/build/Build/Products/Release/Warm Gun.app"
 PREVIEWS="$PWD/build/preview"
 
