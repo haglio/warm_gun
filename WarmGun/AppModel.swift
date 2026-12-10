@@ -497,7 +497,8 @@ final class AppModel: ObservableObject {
                               favoriteKeys: favorites.held, trash: trash,
                               weights: weights,
                               overlay: overlay, labels: groupIndex.labelsByPath,
-                              recordedTypes: groupIndex.typesByPath, rng: &rng)
+                              recordedTypes: groupIndex.typesByPath,
+                              recordedShapes: groupIndex.shapesByPath, rng: &rng)
     }
 
     func tap(_ action: TapAction) {
@@ -798,7 +799,8 @@ final class AppModel: ObservableObject {
 
     private func currentVideoFits() -> Bool {
         guard let current = session.current, let video = videosByPath[current] else { return true }
-        return PlaylistBuilder.playsInShape(video, options: settings.filters, overlay: overlay)
+        return PlaylistBuilder.playsInShape(video, options: settings.filters,
+                                                  recorded: groupIndex.shapesByPath[current], overlay: overlay)
     }
 
     func deviceRotated(landscape: Bool) {

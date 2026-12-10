@@ -481,3 +481,22 @@ extension PlaylistTests {
         #expect(!String(decoding: saved, as: UTF8.self).contains("shortsOnly"))
     }
 }
+
+extension PlaylistTests {
+    @Test func aGenauLoopPCloudGivesNoSizeTakesTheShapeItsRecordNames() {
+        var rng = PlaylistSeededRNG(seed: 11)
+        let wide = "genau/clips/2D/AI/loop-wide.mp4"
+        let catalog = Catalog(files: [LibraryFile(path: wide, fileID: 9, size: 2_000_000,
+                                                  modified: Date(timeIntervalSince1970: 0), duration: nil,
+                                                  videoCodec: nil, width: nil, height: nil)])
+        var options = Filters(shape: .landscape, videos: false, flicks: true)
+        #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [], trash: [],
+                                      weights: WatchWeights(), recordedShapes: [wide: .landscape], rng: &rng)
+                == [wide])
+        options.shape = .portrait
+        #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [], trash: [],
+                                      weights: WatchWeights(), recordedShapes: [wide: .landscape], rng: &rng)
+                .isEmpty)
+        #expect(!PlaylistBuilder.playsInShape(catalog.videos[0], options: options, recorded: .landscape))
+    }
+}
