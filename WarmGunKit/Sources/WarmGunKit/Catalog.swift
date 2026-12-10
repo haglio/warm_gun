@@ -82,16 +82,18 @@ public struct Catalog: Codable, Equatable, Sendable {
     }
 
     public init(files: [LibraryFile]) {
-        let enhancedFlicks = Set(files.compactMap { LibraryPaths.filed($0.path) }
-            .filter { $0.isFlick && $0.stage == LibraryPaths.enhanced }.map(\.path))
-        videos = files.filter { Self.plays($0.path, enhancedFlicks: enhancedFlicks) }.compactMap(Video.init(file:))
+        let filed = files.map { LibraryPaths.filed($0.path) }
+        let enhancedOnes = Set(filed.compactMap { $0 }.filter { $0.stage == LibraryPaths.enhanced }
+            .map { LibraryPaths.dropExtension($0.original.path)!.lowercased() })
+        videos = zip(files, filed).filter { $0.1.map { Self.plays($0, enhancedOnes: enhancedOnes) } ?? false }
+            .map(\.0).compactMap(Video.init(file:))
     }
 
-    private static func plays(_ path: String, enhancedFlicks: Set<String>) -> Bool {
-        guard let filed = LibraryPaths.filed(path), filed.presentation == LibraryPaths.flat else { return false }
-        guard filed.isFlick else { return filed.stage == LibraryPaths.originals }
-        if filed.stage == LibraryPaths.enhanced { return true }
-        return filed.stage == LibraryPaths.originals && !filed.isAI
-            && !enhancedFlicks.contains(filed.enhancedTwin.path)
+    private static func plays(_ filed: LibraryPaths.Filed, enhancedOnes: Set<String>) -> Bool {
+        guard filed.presentation == LibraryPaths.flat else { return false }
+        if filed.stage == LibraryPaths.enhanced { return filed.isFlick || !filed.isAI }
+        guard filed.stage == LibraryPaths.originals else { return false }
+        if filed.isAI { return !filed.isFlick }
+        return !enhancedOnes.contains(LibraryPaths.dropExtension(filed.path)!.lowercased())
     }
 }
