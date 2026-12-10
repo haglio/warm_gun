@@ -49,7 +49,7 @@ clicks, and the P and L keys stand in for turning the phone.
 ## Running
 
 - Tests: `cd WarmGunKit && swift test`; everything: `sh tools/check.sh`.
-- Phone: production installs itself after each ship; a preview goes on with `./install.sh`, which waits for the phone to be unlocked before installing.
+- Phone: production installs itself after each ship; `./install.sh` from a worktree installs a preview beside it, waiting for the phone to be unlocked.
 - Mac: `./install_mac.sh` builds a Release app into `~/Applications/Warm Gun.app`
   and opens it. It signs with the development certificate alone, so there is
   no device registration and no Apple-side step.

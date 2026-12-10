@@ -48,16 +48,17 @@ SwiftPM package in `WarmGunKit/` (Foundation only, enforced by a gate).
 On this Mac the production updater runs `./install.sh` after each ship, right
 after it rebuilds the Mac app (`iphone-app` in `pyproject.toml`); while the
 phone is away, locked or has Warm Gun open, it tries again on its next pass.
-A hand-run `./install.sh` reaches the phone over Wi-Fi as well as by cable, so
-never ask him to plug it in. The phone holds one Warm Gun, so a hand install
-replaces whatever is on it, often another session's preview he is in the middle
-of accepting: ask him before every hand-run `./install.sh`, each time, naming
-what it will replace; only his yes in this conversation for that install allows
-it, never an earlier one. Run by hand, the script waits for an unlock; ask for
-one only when it prints that it is waiting. A phone fix reaches the phone only
-once it ships or a hand install has run: say so rather than reporting it
-landed. If you need the phone, **ask for it**; never verify around its absence
-when the change is about device behavior.
+A preview is `./install.sh` run from a worktree: it installs a second Warm Gun
+(bundle id `com.cmloegcmluin.warmgun.preview`, the amber icon) beside
+production, which it never replaces, so it needs no yes from him; it replaces
+only an older preview. Both share production's pCloud login through the
+keychain group in `WarmGun-iOS.entitlements`, and keep their own settings.
+It reaches the phone over Wi-Fi as well as by cable, so never ask him to plug
+it in. Run by hand, the script waits for an unlock; ask for one only when it
+prints that it is waiting. A phone fix reaches production on the phone only
+once it ships: say so rather than reporting it landed. If you need the phone,
+**ask for it**; never verify around its absence when the change is about
+device behavior.
 
 ## The Mac app
 

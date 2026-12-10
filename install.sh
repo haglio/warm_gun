@@ -8,7 +8,8 @@ echo "This run is logged to $PWD/build/install.log."
 
 source tools/require_overlay.sh
 production=0; [[ -d .git ]] && production=1
-icon=AppIconPreview; (( production )) && icon=AppIcon
+icon=AppIconPreview; bundle=com.cmloegcmluin.warmgun.preview
+(( production )) && { icon=AppIcon; bundle=com.cmloegcmluin.warmgun; }
 upkeep=${HAGLIO_UPKEEP:-}
 try_later() { echo "$1" >&2; exit 75; }
 
@@ -38,7 +39,7 @@ fi
 xcodebuild -project WarmGun.xcodeproj -scheme WarmGun \
   -destination "generic/platform=iOS" \
   -derivedDataPath build \
-  -allowProvisioningUpdates build ASSETCATALOG_COMPILER_APPICON_NAME=$icon
+  -allowProvisioningUpdates build ASSETCATALOG_COMPILER_APPICON_NAME=$icon PRODUCT_BUNDLE_IDENTIFIER=$bundle
 
 APP="build/Build/Products/Debug-iphoneos/Warm Gun.app"
 
