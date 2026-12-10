@@ -49,7 +49,7 @@ On this Mac the production updater runs `./install.sh` after each ship, right
 after it rebuilds the Mac app (`iphone-app` in `pyproject.toml`); while the
 phone is away, locked or has Warm Gun open, it tries again on its next pass.
 A preview is `./install.sh` run from a worktree: it installs a second Warm Gun
-(bundle id `com.cmloegcmluin.warmgun.preview`, the amber icon) beside
+(bundle id `com.cmloegcmluin.warmgun.preview`, the yellow icon) beside
 production, which it never replaces, so it needs no yes from him; it replaces
 only an older preview. Both share production's pCloud login through the
 keychain group in `WarmGun-iOS.entitlements`, and keep their own settings.
