@@ -281,7 +281,7 @@ extension PlaylistTests {
 }
 
 extension PlaylistTests {
-    @Test func genauLoopsIgnoreTheShapeFilter() {
+    @Test func genauLoopsFollowTheShapeFilter() {
         var rng = PlaylistSeededRNG(seed: 11)
         let genau = LibraryFile(path: "genau/clips/2D/AI/loop-one.mp4", fileID: 9, size: 2_000_000,
                                 modified: Date(timeIntervalSince1970: 0), duration: nil,
@@ -290,10 +290,13 @@ extension PlaylistTests {
             genau,
             PlaylistTests.file("1_sorted/alpha/portrait/video-small.mp4", size: 2_000_000, seconds: nil),
         ])
-        var options = Filters(shape: .portrait, videos: false, flicks: true)
+        var options = Filters(shape: .landscape, videos: false, flicks: true)
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
                                       trash: [], weights: WatchWeights(), rng: &rng)
                 == ["genau/clips/2D/AI/loop-one.mp4"])
+        options.shape = .portrait
+        #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
+                                      trash: [], weights: WatchWeights(), rng: &rng).isEmpty)
         options.flicks = false
         options.videos = true
         #expect(PlaylistBuilder.build(catalog: catalog, options: options, favoriteKeys: [],
@@ -442,7 +445,7 @@ extension PlaylistTests {
 }
 
 extension PlaylistTests {
-    @Test func aVideoPlaysInItsLanesShapeOrItsOwnAndAFlickInEither() {
+    @Test func aVideoPlaysInItsLanesShapeOrItsOwn() {
         let overlay = ContentOverlay(lanes: [
             ContentOverlay.Lane(prefix: "non_AI/tall", type: .fullLength, shape: .portrait),
         ])
@@ -458,7 +461,7 @@ extension PlaylistTests {
         #expect(!PlaylistBuilder.playsInShape(upright, options: landscape, overlay: overlay))
         #expect(PlaylistBuilder.playsInShape(laned, options: portrait, overlay: overlay))
         #expect(!PlaylistBuilder.playsInShape(laned, options: landscape, overlay: overlay))
-        #expect(PlaylistBuilder.playsInShape(flick, options: portrait, overlay: overlay))
+        #expect(!PlaylistBuilder.playsInShape(flick, options: portrait, overlay: overlay))
         #expect(PlaylistBuilder.playsInShape(flick, options: landscape, overlay: overlay))
     }
 }

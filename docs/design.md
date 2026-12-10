@@ -130,7 +130,9 @@ not alone.
   the phone; a laptop's screen never turns, so there Portrait and Landscape
   buttons between Latest and Favorites, and the P and L keys, pick the
   portrait or the landscape library. The phone shows no such buttons, since
-  its next turn would undo them. A Genau flick plays either way up.
+  its next turn would undo them. Genau's flicks follow the shape like
+  every other video (the owner's ruling, 2026-12-09, where they had
+  played either way up).
 
 ## Voice
 

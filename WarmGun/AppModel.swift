@@ -798,8 +798,7 @@ final class AppModel: ObservableObject {
 
     private func currentVideoFits() -> Bool {
         guard let current = session.current, let video = videosByPath[current] else { return true }
-        return PlaylistBuilder.playsInShape(video, options: settings.filters,
-                                                  recorded: groupIndex.typesByPath[current], overlay: overlay)
+        return PlaylistBuilder.playsInShape(video, options: settings.filters, overlay: overlay)
     }
 
     func deviceRotated(landscape: Bool) {
