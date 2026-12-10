@@ -222,6 +222,6 @@ public enum LibraryPaths {
 
     public static func favoriteKey(forVideo path: String) -> String? {
         guard let filed = filed(path) else { return nil }
-        return filed.isAI && !filed.isFlick ? filed.stem : dropExtension(path)
+        return isAIVideo(path) ? filed.stem : dropExtension(path)
     }
 }
