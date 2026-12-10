@@ -439,8 +439,13 @@ final class AppModel: ObservableObject {
     private static let sidecarsPerSave = 100
 
     private func adoptAndSave(_ grown: SidecarCorpus) {
+        let shapesBefore = groupIndex.shapesByPath
         adopt(grown)
-        if session.playlist.isEmpty { rebuild(startAtTop: true) }
+        if session.playlist.isEmpty {
+            rebuild(startAtTop: true)
+        } else if groupIndex.shapesByPath != shapesBefore {
+            rebuild(startAtTop: false)
+        }
         try? JSONEncoder().encode(corpus).write(to: sidecarsURL, options: .atomic)
     }
 
@@ -790,18 +795,22 @@ final class AppModel: ObservableObject {
     }
 
     private func rebuildIfStale() -> Bool {
-        switch session.resumption(currentFits: currentVideoFits()) {
+        switch session.resumption(currentFits: session.current.map(playsInShape) ?? true) {
         case .startFromTop: rebuild(startAtTop: true)
         case .rebuildAroundCurrent: rebuild(startAtTop: false)
-        case .keep: return false
+        case .keep:
+            let fitting = session.playlist.filter(playsInShape)
+            guard fitting.count != session.playlist.count else { return false }
+            session.replacePlaylist(fitting)
+            sync()
         }
         return true
     }
 
-    private func currentVideoFits() -> Bool {
-        guard let current = session.current, let video = videosByPath[current] else { return true }
+    private func playsInShape(_ path: String) -> Bool {
+        guard let video = videosByPath[path] else { return true }
         return PlaylistBuilder.playsInShape(video, options: settings.filters,
-                                                  recorded: groupIndex.shapesByPath[current], overlay: overlay)
+                                            recorded: groupIndex.shapesByPath[path], overlay: overlay)
     }
 
     func toggleShape(_ shape: VideoShape) {
