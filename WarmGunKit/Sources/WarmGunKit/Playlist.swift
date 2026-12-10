@@ -132,15 +132,8 @@ public enum PlaylistBuilder {
         return Weighting.weightedShuffle(survivors, weight: weights.weight(for:), rng: &rng)
     }
 
-    public static func playsInShape(_ video: Video, options: Filters, recorded: String? = nil,
-                                          overlay: ContentOverlay = .empty) -> Bool {
-        let type = VideoType.classify(video, recorded: recorded, overlay: overlay)
-        return fitsShape(video, type, options, overlay)
-    }
-
-    private static func fitsShape(_ video: Video, _ type: VideoType, _ options: Filters,
-                                        _ overlay: ContentOverlay) -> Bool {
-        type == .genauFlick || (overlay.lane(for: video.path)?.shape ?? video.shape) == options.shape
+    public static func playsInShape(_ video: Video, options: Filters, overlay: ContentOverlay = .empty) -> Bool {
+        (overlay.lane(for: video.path)?.shape ?? video.shape) == options.shape
     }
 
     private static func survivesFilters(_ video: Video, _ options: Filters,
@@ -155,7 +148,7 @@ public enum PlaylistBuilder {
         let ai = LibraryPaths.isAI(video.path)
         return (type == .genauFlick ? options.flicks : options.videos)
             && (ai ? options.ai : options.nonAI)
-            && fitsShape(video, type, options, overlay)
+            && playsInShape(video, options: options, overlay: overlay)
             && !trash.contains(video.path)
             && (!gated || video.size <= options.maxBytes)
             && (!options.favoritesOnly || LibraryPaths.favoriteKey(forVideo: video.path).map(favoriteKeys.contains) == true)
