@@ -5,6 +5,11 @@ public enum VideoShape: String, Codable, CaseIterable, Sendable {
     case landscape
 
     public var label: String { rawValue.capitalized }
+
+    public static func wordsForWhatPlays(_ lit: Set<VideoShape>) -> String? {
+        let labels = allCases.filter(lit.contains).map(\.label)
+        return labels.isEmpty ? nil : labels.joined(separator: " and ")
+    }
 }
 
 public enum LibraryPaths {

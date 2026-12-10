@@ -28,7 +28,7 @@ public enum VideoType: String, Codable, CaseIterable, Sendable {
 }
 
 public struct Filters: Codable, Equatable, Sendable {
-    public var shape: VideoShape
+    public var shapes: Set<VideoShape>
     public var videos: Bool
     public var flicks: Bool
     public var ai: Bool
@@ -39,10 +39,10 @@ public struct Filters: Codable, Equatable, Sendable {
     public var disabledActions: Set<String>
     public var maxBytes: Int64
 
-    public init(shape: VideoShape = .portrait, videos: Bool = true, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
+    public init(shapes: Set<VideoShape> = [.portrait], videos: Bool = true, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
                 types: Set<VideoType> = VideoType.lengths,
                 latest: Bool = false, disabledActions: Set<String> = [], maxBytes: Int64 = 25_000_000) {
-        self.shape = shape
+        self.shapes = shapes
         self.videos = videos
         self.flicks = flicks
         self.ai = ai
@@ -55,15 +55,17 @@ public struct Filters: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case shape = "orientation"
-        case videos, flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
+        case retiredShape = "orientation"
+        case shapes, videos, flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
         case disabledActions = "disabledActs"
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Filters()
-        shape = try c.decodeIfPresent(VideoShape.self, forKey: .shape) ?? defaults.shape
+        shapes = try c.decodeIfPresent(Set<VideoShape>.self, forKey: .shapes)
+            ?? c.decodeIfPresent(VideoShape.self, forKey: .retiredShape).map { [$0] }
+            ?? defaults.shapes
         ai = try c.decodeIfPresent(Bool.self, forKey: .ai) ?? defaults.ai
         nonAI = try c.decodeIfPresent(Bool.self, forKey: .nonAI) ?? defaults.nonAI
         favoritesOnly = try c.decodeIfPresent(Bool.self, forKey: .favoritesOnly) ?? defaults.favoritesOnly
@@ -85,7 +87,7 @@ public struct Filters: Codable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(shape, forKey: .shape)
+        try c.encode(shapes, forKey: .shapes)
         try c.encode(videos, forKey: .videos)
         try c.encode(flicks, forKey: .flicks)
         try c.encode(ai, forKey: .ai)
@@ -135,7 +137,7 @@ public enum PlaylistBuilder {
 
     public static func playsInShape(_ video: Video, options: Filters, recorded: VideoShape? = nil,
                                     overlay: ContentOverlay = .empty) -> Bool {
-        (overlay.lane(for: video.path)?.shape ?? recorded ?? video.shape) == options.shape
+        options.shapes.contains(overlay.lane(for: video.path)?.shape ?? recorded ?? video.shape)
     }
 
     private static func survivesFilters(_ video: Video, _ options: Filters,

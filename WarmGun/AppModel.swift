@@ -111,7 +111,6 @@ final class AppModel: ObservableObject {
         engine.onAdvanced = { [weak self] url in self?.advanced(to: url) }
         engine.onFinished = { [weak self] in self?.finished() }
         engine.onBuffering = { [weak self] stalled in self?.buffering(stalled) }
-        Platform.observeRotation { [weak self] landscape in self?.deviceRotated(landscape: landscape) }
         engine.onProgress = { [weak self] seconds, duration in self?.progressed(seconds, of: duration) }
         engine.onFastPlayCut = { [weak self] in self?.fastPlayCut() }
         engine.onItemFailed = { [weak self] url in self?.itemFailed(url) }
@@ -613,8 +612,7 @@ final class AppModel: ObservableObject {
     }
 
     private var vocabulary: VoiceVocabulary {
-        VoiceVocabulary(labels: labelNames, flickWord: overlay.flickWords.many, screenTurns: Platform.screenTurns,
-                        quits: Platform.quits)
+        VoiceVocabulary(labels: labelNames, flickWord: overlay.flickWords.many, quits: Platform.quits)
     }
 
     private func listen() -> Bool {
@@ -740,8 +738,11 @@ final class AppModel: ObservableObject {
         case .play:
             if paused { togglePause() }
             return true
-        case .shape(let shape):
-            pickShape(shape)
+        case .shapes(let lit):
+            light(lit)
+            return true
+        case .press(.shape(let shape)):
+            toggleShape(shape)
             return true
         case .voiceOff:
             stopListening()
@@ -803,22 +804,22 @@ final class AppModel: ObservableObject {
                                                   recorded: groupIndex.shapesByPath[current], overlay: overlay)
     }
 
-    func deviceRotated(landscape: Bool) {
-        guard Platform.screenTurns else { return }
-        setShape(landscape ? .landscape : .portrait)
+    func toggleShape(_ shape: VideoShape) {
+        var lit = settings.filters.shapes
+        if lit.remove(shape) == nil { lit.insert(shape) }
+        light(lit)
     }
 
-    func pickShape(_ shape: VideoShape) {
-        let ending = settings.filters.shape == shape ? nil : LoopCycle.message(leaving: loopMode, for: .all)
-        setShape(shape)
-        flash([shape.label, ending].compactMap { $0 }.joined(separator: " — "), favorite: false)
-    }
-
-    private func setShape(_ shape: VideoShape) {
-        guard settings.filters.shape != shape else { return }
-        var filters = settings.filters
-        filters.shape = shape
-        update(filters: filters)
+    private func light(_ shapes: Set<VideoShape>) {
+        var ending: String?
+        if settings.filters.shapes != shapes {
+            ending = LoopCycle.message(leaving: loopMode, for: .all)
+            var filters = settings.filters
+            filters.shapes = shapes
+            update(filters: filters)
+        }
+        let words = [VideoShape.wordsForWhatPlays(shapes), ending].compactMap { $0 }
+        if !words.isEmpty { flash(words.joined(separator: " — "), favorite: false) }
     }
 
     func toggleLock() {

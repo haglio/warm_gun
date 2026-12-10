@@ -2,7 +2,7 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct VoiceHearingTests {
-    static let words = VoiceVocabulary(screenTurns: false, quits: true)
+    static let words = VoiceVocabulary(quits: true)
 
     @Test func theFirstWordsOfWhatHeSaysAreMetWithFiguringOutWhatYouSaid() {
         var hearing = VoiceHearing()

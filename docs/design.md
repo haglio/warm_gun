@@ -126,13 +126,13 @@ not alone.
   buttons at the edges where their zones are; pause in the center, with the
   video's file name under it and the Voice button above it. The login screen appears by itself when a
   login is needed, so the controls have no settings door.
-- **The shape follows the screen.** The phone's library turns with
-  the phone; a laptop's screen never turns, so there Portrait and Landscape
-  buttons between Latest and Favorites, and the P and L keys, pick the
-  portrait or the landscape library. The phone shows no such buttons, since
-  its next turn would undo them. Genau's flicks follow the shape like
-  every other video (the owner's ruling, 2026-12-09, where they had
-  played either way up).
+- **Portrait and Landscape light on their own.** On the phone and the Mac
+  alike, Portrait and Landscape buttons between Latest and Favorites, and the
+  P and L keys, each light or unlight that shape, as AI and Non-AI do, so
+  either library or both play; turning the phone no longer picks one (the
+  owner's ruling, 2026-12-09). Each change shows what now plays at the top:
+  "Portrait", "Landscape" or "Portrait and Landscape". A Genau flick
+  follows them like every other video (the owner's ruling, 2026-12-09).
 
 ## Voice
 
@@ -144,13 +144,13 @@ not alone.
   action" and "filter" for the action on screen, and "no filter"; latest,
   shuffle, favorites on and off; clips only, full only, clips and full
   (which narrow the non-AI videos, as those buttons do);
-  voice off. The Mac also hears portrait only, landscape only and quit,
-  which the phone, whose shape turns with it and which cannot quit, does
-  not. Fun Time's words for the OSR2, VR, sound and its modes have nothing
+  voice off; portrait only, landscape only, and portrait and landscape
+  (as clips and full go). The Mac also hears quit, which the phone, which
+  cannot quit, does not. Fun Time's words for the OSR2, VR, sound and its modes have nothing
   to act on here.
 - **Every button answers to its own label**, said aloud: Videos and the
   flicks button (by the word it shows), AI, Non-AI, Clips, Full, All, "loop one" for 1,
-  Action, Seed and, on the Mac, Portrait and Landscape; Shuffle, Latest,
+  Action, Seed, Portrait and Landscape; Shuffle, Latest,
   Favorites and the action buttons answer to their labels too. A label
   that toggles its button toggles it by voice, Favorites and each action
   included, though Fun Time's "favorites on" and "favorites off" still set
@@ -268,7 +268,7 @@ the App Sandbox with a container of its own.
   desktop satellite — left previous, right next, up trash, down lock, left
   and right held playing fast — and
   WASD is the same four for the other hand; E steps the Loop control; space
-  and Esc pause and play; P and L pick the library.
+  and Esc pause and play; P and L light Portrait and Landscape.
 - **Full screen on arrival.** The one window (a `Window` scene: no New
   Window, no second run on the one model) has no title bar and takes the
   whole screen the first time it becomes key after the player appears, once,

@@ -84,15 +84,9 @@ struct PlayerView: View {
                 }
                 KeyboardShortcuts()
             }
-            .onChange(of: geometry.size) { _, size in
-                model.deviceRotated(landscape: size.width > size.height)
-            }
             .onContinuousHover { phase in
                 guard case .active = phase else { return }
                 showingControls ? keepControlsAlive() : revealControls()
-            }
-            .onAppear {
-                model.deviceRotated(landscape: geometry.size.width > geometry.size.height)
             }
         }
         .animation(.easeOut(duration: 0.2), value: model.message)
@@ -156,9 +150,7 @@ private struct ControlsOverlay: View {
                             wordButton("Shuffle", on: orderBinding(latest: false))
                             wordButton("Latest", on: orderBinding(latest: true))
                         }
-                        if Platform.showsShapeButtons {
-                            GridRow { shapeButtons }
-                        }
+                        GridRow { shapeButtons }
                         GridRow {
                             Color.clear.frame(width: 0, height: 0)
                             wordButton("Favorites", on: filterBinding(\.favoritesOnly))
@@ -168,7 +160,7 @@ private struct ControlsOverlay: View {
                     VStack(alignment: .trailing, spacing: 6) {
                         wordButton("Shuffle", on: orderBinding(latest: false))
                         wordButton("Latest", on: orderBinding(latest: true))
-                        if Platform.showsShapeButtons { shapeButtons }
+                        shapeButtons
                         wordButton("Favorites", on: filterBinding(\.favoritesOnly))
                     }
                 }
@@ -333,8 +325,8 @@ private struct ControlsOverlay: View {
 
     @ViewBuilder
     private var shapeButtons: some View {
-        capsuleButton("Portrait", selected: filters.shape == .portrait) { model.pickShape(.portrait) }
-        capsuleButton("Landscape", selected: filters.shape == .landscape) { model.pickShape(.landscape) }
+        capsuleButton("Portrait", selected: filters.shapes.contains(.portrait)) { model.toggleShape(.portrait) }
+        capsuleButton("Landscape", selected: filters.shapes.contains(.landscape)) { model.toggleShape(.landscape) }
     }
 
     private func orderBinding(latest: Bool) -> Binding<Bool> {
@@ -362,9 +354,9 @@ private struct KeyboardShortcuts: View {
                 .keyboardShortcut(.space, modifiers: [])
             Button("Pause") { model.togglePause() }
                 .keyboardShortcut(.escape, modifiers: [])
-            Button("Portrait") { model.pickShape(.portrait) }
+            Button("Portrait") { model.toggleShape(.portrait) }
                 .keyboardShortcut("p", modifiers: [])
-            Button("Landscape") { model.pickShape(.landscape) }
+            Button("Landscape") { model.toggleShape(.landscape) }
                 .keyboardShortcut("l", modifiers: [])
         }
         .unseen()
