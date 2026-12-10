@@ -58,6 +58,10 @@ public enum LibraryPaths {
             LibraryPaths.metadataFolder + LibraryPaths.dropExtension(under(""))! + ".json"
         }
 
+        var enhancedTwin: Filed {
+            at(stage: LibraryPaths.enhanced, name: stem + LibraryPaths.upscaleSuffix + ".mp4")
+        }
+
         func at(stage: String, name: String? = nil) -> Filed {
             Filed(stage: stage, itemType: itemType, presentation: presentation, geometry: geometry,
                   intelligence: intelligence, category: category, subcategory: subcategory,
@@ -102,7 +106,7 @@ public enum LibraryPaths {
 
     public static func enhancedPath(forOriginal path: String) -> String? {
         guard let filed = filed(path), filed.stage == originals, !filed.isFlick else { return nil }
-        return filed.at(stage: enhanced, name: filed.stem + upscaleSuffix + ".mp4").path
+        return filed.enhancedTwin.path
     }
 
     public static func trashPath(for path: String) -> String? {
