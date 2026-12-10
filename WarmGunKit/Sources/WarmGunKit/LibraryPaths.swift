@@ -21,6 +21,8 @@ public enum LibraryPaths {
     static let clipsCategory = "clips"
     public static let flickSource = "genau"
     public static let upscaleSuffix = "_topaz"
+    static let processingSuffixes = [upscaleSuffix + "_cfr", upscaleSuffix, "_gcg5", "_prob4", "_ghq5",
+                                     "_iris3", "_iris2", "_apf2", "_apo8", "_enh"]
     private static let foldersAPlaceHolds = 7
 
     public struct Filed: Equatable, Sendable {
@@ -62,6 +64,11 @@ public enum LibraryPaths {
             at(stage: LibraryPaths.enhanced, name: stem + LibraryPaths.upscaleSuffix + ".mp4")
         }
 
+        var original: Filed {
+            let ext = String(name[name.index(after: name.lastIndex(of: ".")!)...])
+            return at(stage: LibraryPaths.originals, name: LibraryPaths.strippingProcessingSuffixes(stem) + "." + ext)
+        }
+
         func at(stage: String, name: String? = nil) -> Filed {
             Filed(stage: stage, itemType: itemType, presentation: presentation, geometry: geometry,
                   intelligence: intelligence, category: category, subcategory: subcategory,
@@ -72,6 +79,11 @@ public enum LibraryPaths {
             ([tree, stage, itemType, presentation, geometry, intelligence, category, subcategory] + inside)
                 .joined(separator: "/")
         }
+    }
+
+    static func strippingProcessingSuffixes(_ stem: String) -> String {
+        guard let suffix = processingSuffixes.first(where: stem.hasSuffix) else { return stem }
+        return strippingProcessingSuffixes(String(stem.dropLast(suffix.count)))
     }
 
     public static func filed(_ path: String) -> Filed? {
@@ -170,9 +182,10 @@ public enum LibraryPaths {
     }
 
     public static func listedFolders(flicksFolder: String?) -> [String] {
-        let videosFolder = [itemsFolder, originals, videos, flat].joined(separator: "/")
-        guard let flicksFolder else { return [videosFolder] }
-        return [videosFolder] + [enhanced, originals].map { [itemsFolder, $0, flicksFolder, flat].joined(separator: "/") }
+        let videosFolders = [[itemsFolder, originals, videos, flat]]
+            + [VideoShape.portrait, .landscape].map { [itemsFolder, enhanced, videos, flat, $0.rawValue, nonAI] }
+        let flicksFolders = flicksFolder.map { folder in [enhanced, originals].map { [itemsFolder, $0, folder, flat] } } ?? []
+        return (videosFolders + flicksFolders).map { $0.joined(separator: "/") }
     }
 
     public static func rekeyedByFileName(_ entries: Set<String>, against current: Set<String>) -> Set<String> {

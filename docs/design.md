@@ -14,9 +14,11 @@ not alone.
   phone plays only the 2D ones: the AI videos' *originals*, about 2 MB of
   H.264 each, not the Topaz copies in `enhanced` the desktop satellites play
   (the owner asked for "the non-upscaled ones", and every AI original has at
-  most one enhanced copy, so nothing is lost); the non-AI videos' originals;
-  and Genau's items as Genau plays them, the enhanced copy, or a non-AI one
-  never enhanced. A catalog path is the item's path from the library root.
+  most one enhanced copy, so nothing is lost); and the non-AI videos and
+  Genau's items as the family plays them (app_support's `library_plays`):
+  every enhanced copy, and a non-AI original only where no enhanced copy
+  names it once its processing suffixes are stripped. The owner asked for the
+  non-AI enhanced copies with no original too (2026-12-10). A catalog path is the item's path from the library root.
   A video's shape is the folder it is filed in, and a non-AI video filed
   among `clips` is an excerpt, among `full` a full-length video.
 - **The library is found, never typed.** It is the one folder in the

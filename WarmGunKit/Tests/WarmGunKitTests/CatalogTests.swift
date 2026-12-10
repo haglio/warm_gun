@@ -62,20 +62,28 @@ extension CatalogTests {
 }
 
 extension CatalogTests {
-    @Test func nonAIVideosJoinTheCatalogAsTheirOriginalsInTheShapeTheyAreFiledIn() {
+    @Test func nonAIVideosJoinTheCatalogInTheShapeTheyAreFiledIn() {
         let catalog = Catalog(files: [
-            Self.file("\(Self.originals)/landscape/non_AI/full/alpha/scene-one.mp4"),
             Self.file("\(Self.originals)/portrait/non_AI/clips/alpha/tall-one.mp4"),
-            Self.file("items/enhanced/videos/2D/landscape/non_AI/full/alpha/scene-one_apo8_iris2.mp4"),
             Self.file("\(Self.originals)/landscape/non_AI/full/beta/deeper/scene-three.mp4"),
         ])
-        #expect(catalog.videos.map(\.path) == ["\(Self.originals)/landscape/non_AI/full/alpha/scene-one.mp4",
-                                              "\(Self.originals)/portrait/non_AI/clips/alpha/tall-one.mp4",
-                                              "\(Self.originals)/landscape/non_AI/full/beta/deeper/scene-three.mp4"])
-        #expect(catalog.videos[0].source == "non_AI")
-        #expect(catalog.videos[0].shape == .landscape)
-        #expect(catalog.videos[1].shape == .portrait)
-        #expect(catalog.videos[2].stem == "scene-three")
+        #expect(catalog.videos.map(\.source) == ["non_AI", "non_AI"])
+        #expect(catalog.videos.map(\.shape) == [.portrait, .landscape])
+        #expect(catalog.videos[1].stem == "scene-three")
+    }
+
+    @Test func aNonAIVideoPlaysItsEnhancedCopyOrItsOriginalWhenItHasNone() {
+        let enhanced = "items/enhanced/videos/2D/landscape/non_AI"
+        let catalog = Catalog(files: [
+            Self.file("\(Self.originals)/landscape/non_AI/full/alpha/scene-one.mp4"),
+            Self.file("\(enhanced)/full/alpha/scene-one_apo8_iris2.mp4"),
+            Self.file("\(enhanced)/clips/alpha/only-enhanced_iris2.mp4"),
+            Self.file("\(Self.originals)/landscape/non_AI/full/alpha/never-enhanced.mp4"),
+            Self.file("items/enhanced/videos/2D/landscape/AI/external_site/beta/three_topaz.mp4"),
+        ])
+        #expect(catalog.videos.map(\.path) == ["\(enhanced)/full/alpha/scene-one_apo8_iris2.mp4",
+                                              "\(enhanced)/clips/alpha/only-enhanced_iris2.mp4",
+                                              "\(Self.originals)/landscape/non_AI/full/alpha/never-enhanced.mp4"])
     }
 }
 
