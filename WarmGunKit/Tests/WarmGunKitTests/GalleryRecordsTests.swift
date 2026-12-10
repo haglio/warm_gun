@@ -3,15 +3,14 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct GalleryRecordsTests {
-    static let library = "/alpha/videos/videos/2D/AI"
-    static let one = "1_sorted/alpha/portrait/video-one.mkv"
+    static let one = "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mkv"
 
     static func file(_ json: String) -> Data { Data(json.utf8) }
 
-    @Test func anOriginalsRecordIsTheGalleryEntryOfItsUpscale() throws {
-        let gallery = GalleryRecords(libraryPath: Self.library, genauFlicksFolder: "loops", videoPaths: [Self.one])
+    @Test func anOriginalsRecordIsTheGalleryEntryOfItsEnhancedCopy() throws {
+        let gallery = GalleryRecords(videoPaths: [Self.one])
         let records = gallery.records(in: Self.file(#"""
-            {"videos/videos/kino/2D/AI/portrait/alpha/video-one_topaz.mp4":
+            {"items/enhanced/videos/2D/portrait/AI/external_site/alpha/video-one_topaz.mp4":
               {"video": {"seed": 7, "labels": ["Alpha"], "type": "excerpt"}, "favorite": true, "watch": {"weight": 2.5}}}
             """#))
 
@@ -22,30 +21,27 @@ import Testing
         #expect(sidecar.watchWeight == 2.5)
     }
 
+    static let aiFlick = "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-three_topaz.mp4"
+
     static let mixed = [
         one,
-        "genau/clips/2D/AI/loop-three.mp4",
-        "genau/clips/2D/non_AI/loop-four.mp4",
-        "genau/clips/VR/loop-five.mp4",
-        "non_AI/bucket/inner/scene-six.mkv",
+        aiFlick,
+        "items/enhanced/loops/2D/landscape/non_AI/genaumacher/s/loop-four_topaz.mp4",
+        "items/originals/videos/2D/landscape/non_AI/full/bucket/inner/scene-six.mkv",
     ]
 
-    @Test func onlyTheAIVideosAreTheGallerysAndAGenauFlickIsKeyedInsideItsFolder() {
-        let gallery = GalleryRecords(libraryPath: Self.library, genauFlicksFolder: "loops", videoPaths: Self.mixed)
+    @Test func onlyTheAIVideosAreTheGallerysAndAFlickIsKeyedByItsOwnPath() {
+        let gallery = GalleryRecords(videoPaths: Self.mixed)
 
         #expect(gallery.videosByKey == [
-            "videos/videos/kino/2D/AI/portrait/alpha/video-one_topaz.mp4": Self.one,
-            "videos/videos/genau/loops/2D/AI/loop-three.mp4": "genau/clips/2D/AI/loop-three.mp4",
+            "items/enhanced/videos/2D/portrait/AI/external_site/alpha/video-one_topaz.mp4": Self.one,
+            Self.aiFlick: Self.aiFlick,
         ])
     }
 
     @Test func theSidecarsStillFetchedAreThoseOfTheVideosTheGalleryDoesNotKeep() {
-        let gallery = GalleryRecords(libraryPath: Self.library, genauFlicksFolder: "loops", videoPaths: Self.mixed)
+        let gallery = GalleryRecords(videoPaths: Self.mixed)
 
-        #expect(gallery.videosKeepingSidecars(of: Self.mixed) == [
-            "genau/clips/2D/non_AI/loop-four.mp4",
-            "genau/clips/VR/loop-five.mp4",
-            "non_AI/bucket/inner/scene-six.mkv",
-        ])
+        #expect(gallery.videosKeepingSidecars(of: Self.mixed) == Array(Self.mixed.suffix(2)))
     }
 }

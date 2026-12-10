@@ -37,9 +37,9 @@ public struct Favorites: Codable, Equatable, Sendable {
         return held.remove(key) != nil
     }
 
-    public mutating func rekeyFlatGenau(against current: Set<String>) {
-        held = LibraryPaths.rekeyedFlatGenau(held, against: current)
-        released = LibraryPaths.rekeyedFlatGenau(released, against: current)
+    public mutating func rekeyByFileName(against current: Set<String>) {
+        held = LibraryPaths.rekeyedByFileName(held, against: current)
+        released = LibraryPaths.rekeyedByFileName(released, against: current)
     }
 
     public mutating func adopt(flagged: Set<String>, covering scope: Set<String>) {

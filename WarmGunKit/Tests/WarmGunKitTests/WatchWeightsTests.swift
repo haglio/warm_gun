@@ -55,34 +55,34 @@ extension WatchWeightsTests {
     @Test func theStampSurvivesTheCorpusBeingPersistedAndReadBack() throws {
         var corpus = SidecarCorpus()
         corpus.keep(Data(#"{"video": {"action": "waving"}, "watch": {"weight": 0.125}, "favorite": true}"#.utf8),
-                    for: "1_sorted/alpha/portrait/video-one.mp4", written: Date(timeIntervalSince1970: 1_000))
+                    for: "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4", written: Date(timeIntervalSince1970: 1_000))
         corpus.keep(Data(#"{"video": {"action": "turning"}}"#.utf8),
-                    for: "genau/clips/2D/AI/loop-two.mp4", written: Date(timeIntervalSince1970: 1_000))
+                    for: "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-two.mp4", written: Date(timeIntervalSince1970: 1_000))
 
         let data = try JSONEncoder().encode(corpus)
         let read = try JSONDecoder().decode(SidecarCorpus.self, from: data).sidecars
 
-        #expect(read["1_sorted/alpha/portrait/video-one.mp4"]?.watchWeight == 0.125)
-        #expect(read["1_sorted/alpha/portrait/video-one.mp4"]?.favorite == true)
-        #expect(read["genau/clips/2D/AI/loop-two.mp4"]?.watchWeight == nil)
-        #expect(read["genau/clips/2D/AI/loop-two.mp4"]?.favorite == false)
+        #expect(read["items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4"]?.watchWeight == 0.125)
+        #expect(read["items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4"]?.favorite == true)
+        #expect(read["items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-two.mp4"]?.watchWeight == nil)
+        #expect(read["items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-two.mp4"]?.favorite == false)
     }
 }
 
 extension WatchWeightsTests {
     @Test func aVideoWeighsWhatItsSidecarSaysAndOtherwiseWeighsOne() {
         let weights = WatchWeights(sidecars: [
-            "1_sorted/alpha/portrait/video-one.mp4":
+            "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4":
                 Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 8.0)),
-            "1_sorted/beta/landscape/video-two.mp4":
+            "items/originals/videos/2D/landscape/AI/external_site/beta/video-two.mp4":
                 Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 0.125)),
-            "genau/clips/2D/AI/loop-three.mp4": Sidecar(video: nil, sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-three.mp4": Sidecar(video: nil, sourceImage: nil),
         ])
 
-        #expect(weights.weight(for: "1_sorted/alpha/portrait/video-one.mp4") == 8.0)
-        #expect(weights.weight(for: "1_sorted/beta/landscape/video-two.mp4") == 0.125)
-        #expect(weights.weight(for: "genau/clips/2D/AI/loop-three.mp4") == 1.0)
-        #expect(weights.weight(for: "non_AI/bucket/scene-four.mp4") == 1.0)
+        #expect(weights.weight(for: "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4") == 8.0)
+        #expect(weights.weight(for: "items/originals/videos/2D/landscape/AI/external_site/beta/video-two.mp4") == 0.125)
+        #expect(weights.weight(for: "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-three.mp4") == 1.0)
+        #expect(weights.weight(for: "items/originals/videos/2D/landscape/non_AI/full/bucket/scene-four.mp4") == 1.0)
     }
 }
 

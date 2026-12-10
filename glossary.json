@@ -251,17 +251,6 @@
       "status": "kept"
     },
     {
-      "screen": null,
-      "his_word": null,
-      "code_word": "lane",
-      "id": "lane",
-      "thing": "the content overlay's rule that says which type a folder's videos are, a key in its file",
-      "code_today": [
-        "lane"
-      ],
-      "status": "kept"
-    },
-    {
       "screen": [
         "Voice"
       ],

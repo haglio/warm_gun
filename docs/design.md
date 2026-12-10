@@ -8,20 +8,26 @@ not alone.
 
 ## What it plays
 
-- **Three lanes, one catalog.** The AI library's *originals* —
-  `1_sorted/<source>/<shape>/<stem>.mp4`, about 2 MB of H.264 each —
-  not the Topaz upscales the desktop satellites play: the owner asked for
-  "the non-upscaled ones", and every original has exactly one upscale, so
-  nothing is lost. Beside them, Genau's 2D flicks and the real scenes of
-  the non-AI library, filed in the catalog under `genau/clips/` and
-  `non_AI/`; a scene's processed copies and upscales stay out.
+- **Three kinds of item, one catalog, read from the library's layout.** The
+  library keeps every item under `items/<stage>/<kind>/<2D or VR>/<shape>/<AI
+  or non_AI>/<made by>/<folder>/…` (app_support's `library_layout`). The
+  phone plays only the 2D ones: the AI videos' *originals*, about 2 MB of
+  H.264 each, not the Topaz copies in `enhanced` the desktop satellites play
+  (the owner asked for "the non-upscaled ones", and every AI original has at
+  most one enhanced copy, so nothing is lost); the non-AI videos' originals;
+  and Genau's items as Genau plays them, the enhanced copy, or a non-AI one
+  never enhanced. A catalog path is the item's path from the library root.
+  A video's shape is the folder it is filed in, and a non-AI video filed
+  among `clips` is an excerpt, among `full` a full-length video.
 - **The library is found, never typed.** It is the one folder in the
-  account holding both pipeline stages, `0_inbox` and `1_sorted`, so a
-  folders-only listing finds it; a parked copy under an underscore folder
-  loses to the live tree. pCloud refuses a recursive listing of the root
-  (1101), so the hunt descends one shallow level at a time from there.
-  Genau's flicks folder is found the same way, by its shape.
-- **One recursive `listfolder` per lane** becomes a `Catalog` persisted on
+  account holding both `items` and `metadata`, so a folders-only listing
+  finds it; a parked copy under an underscore folder loses to the live tree.
+  A launch checks the remembered folder still has that shape and looks again
+  when it does not. pCloud refuses a recursive listing of the root (1101), so
+  the hunt descends one shallow level at a time from there. Genau's folder
+  under each stage is found the same way, as the one that is neither
+  `videos` nor `images`.
+- **One recursive `listfolder` per folder played from** becomes a `Catalog` persisted on
   the device, refreshed in the background at each launch. Every rebuild is
   in memory, with no network on a tap. A refresh never reshuffles the run in
   progress: what left the library is pruned, new arrivals join at the next
@@ -32,18 +38,19 @@ not alone.
   hide a field the next version reads until some sidecar changed, which is
   how the action buttons came up empty on 2026-11-07.
 - **The AI videos' records come from Origenerator's gallery.** The gallery
-  is the only record of a video under a 2D/AI folder (Kino's upscales and
-  Genau's AI flicks), and Origenerator copies it into one file in the
-  mirror's top, `gallery_records.json`, keyed by each video's path from the
-  library root and shaped as a sidecar per video. The phone fetches that
+  holds the records of the AI videos' enhanced copies and Genau's AI items,
+  and Origenerator copies it into one file at the top of `metadata`,
+  `gallery_records.json`, keyed by each enhanced copy's path from the
+  library root and shaped as a sidecar per video; an AI original takes the
+  record of its enhanced copy. Every other video's record is its sidecar,
+  `metadata/` followed by the video's path below `items/`, as `.json`. The phone fetches that
   file whenever the mirror lists it as written since it was kept, takes
   every AI video's record from it, and fetches sidecars only for the other
   videos, whether or not the file is there.
 - **What type a video is comes from the desktop.** Its record carries one of
   `genau_flick` / `excerpt` / `short` / `full_length` (`video.type`), and `VideoType` is that field's
   vocabulary, so a video is the same type here as in Fun Time. For a video
-  whose record has not arrived, the overlay's lanes, the source folder and
-  a running time stand in, in that order. A video's actions are a different
+  whose record has not arrived, the folder it is filed in stands in. A video's actions are a different
   axis, the action buttons'; they never decide a type.
 - **The action buttons are the labels on the records.** Origenerator names
   each AI video's actions in his words, its image's, its own, then its
@@ -54,12 +61,12 @@ not alone.
   turned off; one with no labels always plays. The Seed loop holds a video's
   labels fixed, and reads the site's own word (`video.action`) only for a
   video with none, as Fun Time does.
-- **What the repo cannot name lives in a git-ignored overlay.** The non-AI
-  lanes' folder names are library vocabulary, so they ship in
+- **What the repo cannot name lives in a git-ignored overlay.** The family's
+  word for Genau's items is library vocabulary, so it ships in
   `WarmGun/content.local.json`, bundled at build time and never committed
-  (`content.example.json` documents the shape). Without it the app plays
-  with no lanes, which looks like a regression, so the install scripts
-  refuse to build without it when the primary checkout has one.
+  (`content.example.json` documents the shape). Without it the buttons fall
+  back to the family's default word, so the install scripts refuse to build
+  without it when the primary checkout has one.
 
 ## Playback
 
@@ -183,10 +190,10 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   a `lock` event; unlocking moves on and never unfavorites.
 - **Trash** is the two-step demotion. A favorite only loses its star and
   the run moves on ("Unfavorited"). Anything else leaves the run, and its
-  upscale moves into the `trash` folder in Kino's folder (`kino` beside the
-  library's `2D` folder, as Genau's is) through the API's `renamefile`
-  ("Sent to Trash"), to wait there with the original and its sidecar to be
-  reviewed, so a trash on the phone is a trash everywhere. It never deletes
+  enhanced copy, and that copy's record where it has one, move from
+  `enhanced` to the same folders under `trash` through the API's
+  `renamefile` ("Sent to Trash"), to wait there to be reviewed while the
+  original stays where it is, so a trash on the phone is a trash everywhere. It never deletes
   anything. One accepted divergence: `renamefile` replaces a same-named
   file where the desktop's `move_to_trash` walks `__dup1`, `__dup2`…,
   harmless because stems are unique library-wide. The last video marked

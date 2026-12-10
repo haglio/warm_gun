@@ -3,7 +3,7 @@ overlay="WarmGun/content.local.json"
 source tools/checkouts.sh
 if [[ ! -f "$overlay" && -f "$primary/$overlay" ]]; then
   echo "No $overlay in this checkout, but $primary has one." >&2
-  echo "The build would install an app with no lanes. Run:" >&2
+  echo "The build would install an app calling Genau's items by the family's default word. Run:" >&2
   echo "  cp \"$primary/$overlay\" $overlay" >&2
   exit 1
 fi

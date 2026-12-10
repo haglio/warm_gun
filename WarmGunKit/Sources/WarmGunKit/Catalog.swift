@@ -54,38 +54,11 @@ public struct Video: Codable, Hashable, Identifiable, Sendable {
     private static let streamThresholdBytes: Int64 = 25_000_000
 
     init?(file: LibraryFile) {
-        guard LibraryPaths.isVideo(file.path) else { return nil }
-        if let original = LibraryPaths.parseOriginal(file.path) {
-            source = original.source
-            shape = original.shape
-            stem = original.stem
-        } else if file.path.hasPrefix(LibraryPaths.nonAIPrefix) {
-            let inner = file.path.dropFirst(LibraryPaths.nonAIPrefix.count)
-            let components = inner.split(separator: "/").map(String.init)
-            guard let name = components.last, !components.dropLast().contains("processed") else { return nil }
-            guard let dot = name.lastIndex(of: "."), dot != name.startIndex else { return nil }
-            let bare = String(name[..<dot])
-            guard !bare.hasSuffix(LibraryPaths.upscaleSuffix), !bare.hasSuffix("_apo8_iris2") else { return nil }
-            source = "non_AI"
-            if let w = file.width, let h = file.height {
-                shape = h >= w ? .portrait : .landscape
-            } else {
-                shape = .landscape
-            }
-            stem = bare
-        } else if file.path.hasPrefix(LibraryPaths.genauFlatPrefix) {
-            source = "genau"
-            if let w = file.width, let h = file.height {
-                shape = h >= w ? .portrait : .landscape
-            } else {
-                shape = .portrait
-            }
-            guard let name = LibraryPaths.filename(ofVideo: file.path),
-                  let dot = name.lastIndex(of: "."), dot != name.startIndex else { return nil }
-            stem = String(name[..<dot])
-        } else {
-            return nil
-        }
+        guard LibraryPaths.isVideo(file.path), let filed = LibraryPaths.filed(file.path),
+              let shape = filed.shape else { return nil }
+        source = filed.source
+        self.shape = shape
+        stem = filed.stem
         path = file.path
         fileID = file.fileID
         size = file.size
@@ -109,6 +82,17 @@ public struct Catalog: Codable, Equatable, Sendable {
     }
 
     public init(files: [LibraryFile]) {
-        videos = files.compactMap(Video.init(file:))
+        let enhancedFlicks = Set(files.compactMap { LibraryPaths.filed($0.path) }
+            .filter { $0.isFlick && $0.stage == LibraryPaths.enhanced }.map(\.path))
+        videos = files.filter { Self.plays($0.path, enhancedFlicks: enhancedFlicks) }.compactMap(Video.init(file:))
+    }
+
+    private static func plays(_ path: String, enhancedFlicks: Set<String>) -> Bool {
+        guard let filed = LibraryPaths.filed(path), filed.presentation == LibraryPaths.flat else { return false }
+        guard filed.isFlick else { return filed.stage == LibraryPaths.originals }
+        if filed.stage == LibraryPaths.enhanced { return true }
+        return filed.stage == LibraryPaths.originals && !filed.isAI
+            && !enhancedFlicks.contains(filed.at(stage: LibraryPaths.enhanced,
+                                                 name: filed.stem + LibraryPaths.upscaleSuffix + ".mp4").path)
     }
 }

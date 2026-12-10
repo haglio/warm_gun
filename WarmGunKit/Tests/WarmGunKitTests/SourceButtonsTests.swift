@@ -3,10 +3,10 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct SourceButtonsTests {
-    static let aiVideo = "1_sorted/alpha/landscape/video-one.mp4"
-    static let nonAIVideo = "non_AI/beta/scene-two.mp4"
-    static let aiFlick = "genau/clips/2D/AI/loop-three.mp4"
-    static let nonAIFlick = "genau/clips/2D/non_AI/loop-four.mp4"
+    static let aiVideo = "items/originals/videos/2D/landscape/AI/external_site/alpha/video-one.mp4"
+    static let nonAIVideo = "items/originals/videos/2D/landscape/non_AI/full/beta/scene-two.mp4"
+    static let aiFlick = "items/enhanced/loops/2D/landscape/AI/origenerator/m/loop-three.mp4"
+    static let nonAIFlick = "items/enhanced/loops/2D/landscape/non_AI/genaumacher/s/loop-four.mp4"
 
     static func catalog() -> Catalog {
         Catalog(files: [aiVideo, nonAIVideo, aiFlick, nonAIFlick].map {

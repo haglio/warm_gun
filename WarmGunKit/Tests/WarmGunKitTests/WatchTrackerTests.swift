@@ -3,8 +3,8 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct WatchTrackerTests {
-    static let one = "1_sorted/alpha/portrait/video-one.mp4"
-    static let two = "1_sorted/beta/landscape/video-two.mp4"
+    static let one = "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4"
+    static let two = "items/originals/videos/2D/landscape/AI/external_site/beta/video-two.mp4"
     static let start = Date(timeIntervalSince1970: 1_000)
 
     @Test func aVideoWatchedToTheEndCountsACompletionWhenItDeparts() {

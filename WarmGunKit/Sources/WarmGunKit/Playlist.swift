@@ -9,12 +9,11 @@ public enum VideoType: String, Codable, CaseIterable, Sendable {
     public static let clips: Set<VideoType> = [.short, .excerpt]
     public static let lengths: Set<VideoType> = [.short, .excerpt, .fullLength]
 
-    public static func classify(_ video: Video, recorded: String? = nil,
-                                overlay: ContentOverlay = .empty) -> VideoType {
+    public static func classify(_ video: Video, recorded: String? = nil) -> VideoType {
         if let recorded, let type = VideoType(named: recorded) { return type }
-        if let lane = overlay.lane(for: video.path) { return lane.type }
-        if video.source.localizedCaseInsensitiveContains("genau") { return .genauFlick }
-        return .fullLength
+        guard let filed = LibraryPaths.filed(video.path) else { return .fullLength }
+        if filed.isFlick { return .genauFlick }
+        return filed.category == LibraryPaths.clipsCategory ? .excerpt : .fullLength
     }
 
     static let retiredNames: [String: VideoType] = [
@@ -115,14 +114,13 @@ public struct Filters: Codable, Equatable, Sendable {
 public enum PlaylistBuilder {
     public static func build(catalog: Catalog, options: Filters, favoriteKeys: Set<String>,
                              trash: Set<String>, weights: WatchWeights,
-                             overlay: ContentOverlay = .empty,
                              labels: [String: [String]] = [:],
                              recordedTypes: [String: String] = [:],
                              recordedShapes: [String: VideoShape] = [:],
                              rng: inout some RandomNumberGenerator) -> [String] {
         let videos = catalog.videos.filter {
             survivesFilters($0, options, favoriteKeys, trash, recordedTypes[$0.path],
-                            recordedShapes[$0.path], overlay, labels[$0.path] ?? [])
+                            recordedShapes[$0.path], labels[$0.path] ?? [])
         }
         if options.latest {
             return videos
@@ -135,24 +133,23 @@ public enum PlaylistBuilder {
         return Weighting.weightedShuffle(survivors, weight: weights.weight(for:), rng: &rng)
     }
 
-    public static func playsInShape(_ video: Video, options: Filters, recorded: VideoShape? = nil,
-                                    overlay: ContentOverlay = .empty) -> Bool {
-        options.shapes.contains(overlay.lane(for: video.path)?.shape ?? recorded ?? video.shape)
+    public static func playsInShape(_ video: Video, options: Filters, recorded: VideoShape? = nil) -> Bool {
+        options.shapes.contains(recorded ?? video.shape)
     }
 
     private static func survivesFilters(_ video: Video, _ options: Filters,
                                         _ favoriteKeys: Set<String>, _ trash: Set<String>,
                                         _ recorded: String?, _ recordedShape: VideoShape?,
-                                        _ overlay: ContentOverlay, _ labels: [String]) -> Bool {
-        let type = VideoType.classify(video, recorded: recorded, overlay: overlay)
-        let gated = video.path.hasPrefix(LibraryPaths.sortedPrefix)
+                                        _ labels: [String]) -> Bool {
+        let type = VideoType.classify(video, recorded: recorded)
+        let gated = LibraryPaths.isAIVideo(video.path)
         if labels.contains(where: options.disabledActions.contains) {
             return false
         }
         let ai = LibraryPaths.isAI(video.path)
         return (type == .genauFlick ? options.flicks : options.videos)
             && (ai ? options.ai : options.nonAI)
-            && playsInShape(video, options: options, recorded: recordedShape, overlay: overlay)
+            && playsInShape(video, options: options, recorded: recordedShape)
             && !trash.contains(video.path)
             && (!gated || video.size <= options.maxBytes)
             && (!options.favoritesOnly || LibraryPaths.favoriteKey(forVideo: video.path).map(favoriteKeys.contains) == true)

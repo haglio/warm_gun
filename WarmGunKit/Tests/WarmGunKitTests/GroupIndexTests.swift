@@ -27,48 +27,48 @@ import Testing
 
     @Test func textToVideoTwinsShareAnActionGroupAcrossActions() {
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Self.sidecar(action: "alpha"),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(action: "beta"),
-            "1_sorted/a/portrait/three.mp4": Self.sidecar(action: "beta", videoSeed: "222"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Self.sidecar(action: "alpha"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(action: "beta"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4": Self.sidecar(action: "beta", videoSeed: "222"),
         ])
-        #expect(index.actionVideos(of: "1_sorted/a/portrait/one.mp4")
-                == ["1_sorted/a/portrait/one.mp4", "1_sorted/a/portrait/two.mp4"])
-        #expect(index.actionVideos(of: "1_sorted/a/portrait/three.mp4")
-                == ["1_sorted/a/portrait/three.mp4"])
+        #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4")
+                == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4", "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
+        #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4")
+                == ["items/originals/videos/2D/portrait/AI/external_site/a/three.mp4"])
         #expect(!index.isEmpty)
         #expect(GroupIndex(sidecars: [:]).isEmpty)
     }
 
     @Test func seedFamiliesHoldTheActionFixedAndLetTheSeedVary() {
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Self.sidecar(action: "Alpha", videoSeed: "111"),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(action: "alpha", videoSeed: "222"),
-            "1_sorted/a/portrait/three.mp4": Self.sidecar(action: "beta", videoSeed: "333"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Self.sidecar(action: "Alpha", videoSeed: "111"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(action: "alpha", videoSeed: "222"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4": Self.sidecar(action: "beta", videoSeed: "333"),
         ])
-        #expect(index.seedVideos(of: "1_sorted/a/portrait/one.mp4")
-                == ["1_sorted/a/portrait/one.mp4", "1_sorted/a/portrait/two.mp4"])
+        #expect(index.seedVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4")
+                == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4", "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
     }
 
     @Test func imageToVideoVideosGroupOnTheSourceImageIdentity() {
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Self.sidecar(action: "alpha", image: true, imageSeed: "901"),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(action: "beta", image: true, imageSeed: "901"),
-            "1_sorted/a/portrait/three.mp4": Self.sidecar(action: "alpha", image: true, imageSeed: "902"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Self.sidecar(action: "alpha", image: true, imageSeed: "901"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(action: "beta", image: true, imageSeed: "901"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4": Self.sidecar(action: "alpha", image: true, imageSeed: "902"),
         ])
-        #expect(index.actionVideos(of: "1_sorted/a/portrait/one.mp4")
-                == ["1_sorted/a/portrait/one.mp4", "1_sorted/a/portrait/two.mp4"])
-        #expect(index.seedVideos(of: "1_sorted/a/portrait/one.mp4")
-                == ["1_sorted/a/portrait/one.mp4", "1_sorted/a/portrait/three.mp4"])
+        #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4")
+                == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4", "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
+        #expect(index.seedVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4")
+                == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4", "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4"])
     }
 
     @Test func aVideoWithoutTheKeyFieldsBelongsToNoGroup() {
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Self.sidecar(prompt: nil),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(videoSeed: nil),
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Self.sidecar(prompt: nil),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(videoSeed: nil),
         ])
-        #expect(index.actionVideos(of: "1_sorted/a/portrait/one.mp4") == ["1_sorted/a/portrait/one.mp4"])
-        #expect(index.seedVideos(of: "1_sorted/a/portrait/two.mp4") == ["1_sorted/a/portrait/two.mp4"])
-        #expect(index.actionVideos(of: "1_sorted/a/portrait/unknown.mp4") == ["1_sorted/a/portrait/unknown.mp4"])
+        #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4") == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4"])
+        #expect(index.seedVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4") == ["items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
+        #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/unknown.mp4") == ["items/originals/videos/2D/portrait/AI/external_site/a/unknown.mp4"])
     }
 
     @Test func sidecarsDecodeFromTheRealJSONShape() throws {
@@ -88,18 +88,18 @@ import Testing
 extension GroupIndexTests {
     @Test func handsOutEachVideosLabelsForTheBuildToFilterOn() {
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Sidecar(video: ["action": "site word"], labels: ["Alpha", "Second box"],
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Sidecar(video: ["action": "site word"], labels: ["Alpha", "Second box"],
                                                     sourceImage: nil),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(action: "site word"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(action: "site word"),
         ])
-        #expect(index.labelsByPath == ["1_sorted/a/portrait/one.mp4": ["Alpha", "Second box"]])
+        #expect(index.labelsByPath == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": ["Alpha", "Second box"]])
     }
 
     @Test func everyLabelInTheLibraryNamesOneActionButtonInAlphabeticalOrder() {
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Sidecar(video: [:], labels: ["beta", "Second box"], sourceImage: nil),
-            "1_sorted/a/portrait/two.mp4": Sidecar(video: [:], labels: ["Alpha", "beta"], sourceImage: nil),
-            "1_sorted/a/portrait/three.mp4": Self.sidecar(action: "site word"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Sidecar(video: [:], labels: ["beta", "Second box"], sourceImage: nil),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Sidecar(video: [:], labels: ["Alpha", "beta"], sourceImage: nil),
+            "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4": Self.sidecar(action: "site word"),
         ])
         #expect(index.labelNames == ["Alpha", "beta", "Second box"])
     }
@@ -107,14 +107,14 @@ extension GroupIndexTests {
 
 extension GroupIndexTests {
     @Test func theLoopControlsGroupStopsWalkTheirGroupsAndItsPlaybackStopsWalkNone() {
-        let one = "1_sorted/a/portrait/one.mp4"
+        let one = "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4"
         let index = GroupIndex(sidecars: [
             one: Self.sidecar(action: "alpha", videoSeed: "111"),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(action: "beta", videoSeed: "111"),
-            "1_sorted/a/portrait/three.mp4": Self.sidecar(action: "alpha", videoSeed: "222"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(action: "beta", videoSeed: "111"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4": Self.sidecar(action: "alpha", videoSeed: "222"),
         ])
-        #expect(index.group(.action, of: one) == [one, "1_sorted/a/portrait/two.mp4"])
-        #expect(index.group(.seed, of: one) == [one, "1_sorted/a/portrait/three.mp4"])
+        #expect(index.group(.action, of: one) == [one, "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
+        #expect(index.group(.seed, of: one) == [one, "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4"])
         #expect(index.group(.all, of: one) == nil)
         #expect(index.group(.single, of: one) == nil)
     }
@@ -122,10 +122,10 @@ extension GroupIndexTests {
 
 extension GroupIndexTests {
     @Test func onlyAGroupHoldingAnotherVideoCanBeLoopedWhileAllAndOneAlwaysCan() {
-        let one = "1_sorted/a/portrait/one.mp4"
+        let one = "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4"
         let index = GroupIndex(sidecars: [
             one: Self.sidecar(action: "alpha", videoSeed: "111"),
-            "1_sorted/a/portrait/two.mp4": Self.sidecar(action: "beta", videoSeed: "111"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Self.sidecar(action: "beta", videoSeed: "111"),
         ])
         #expect(index.canLoop(.action, from: one))
         #expect(!index.canLoop(.seed, from: one))
@@ -140,11 +140,11 @@ extension GroupIndexTests {
         var later = Self.sidecar(action: "beta").video ?? [:]
         later["created"] = "2026-01-02"
         let index = GroupIndex(sidecars: [
-            "1_sorted/a/portrait/one.mp4": Self.sidecar(action: "alpha"),
-            "1_sorted/a/portrait/two.mp4": Sidecar(video: later, sourceImage: nil),
+            "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4": Self.sidecar(action: "alpha"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": Sidecar(video: later, sourceImage: nil),
         ])
-        #expect(index.actionVideos(of: "1_sorted/a/portrait/one.mp4")
-                == ["1_sorted/a/portrait/one.mp4", "1_sorted/a/portrait/two.mp4"])
+        #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4")
+                == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4", "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
     }
 
     @Test func normalizedTextCollapsesWhitespaceLowersCaseAndReadsNilAsEmpty() {
@@ -169,27 +169,27 @@ extension GroupIndexTests {
             Sidecar(video: Self.sidecar(action: action, videoSeed: seed).video, labels: labels,
                     sourceImage: Self.sidecar(image: true).sourceImage)
         }
-        let one = "1_sorted/a/portrait/one.mp4"
+        let one = "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4"
         let index = GroupIndex(sidecars: [
             one: labeled(["Alpha", "Second box"], action: "site word", seed: "111"),
-            "1_sorted/a/portrait/two.mp4": labeled(["alpha", "second box"], action: "other word", seed: "222"),
-            "1_sorted/a/portrait/three.mp4": labeled(["Alpha"], action: "site word", seed: "333"),
-            "1_sorted/a/portrait/four.mp4": labeled([], action: "site word", seed: "444"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4": labeled(["alpha", "second box"], action: "other word", seed: "222"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4": labeled(["Alpha"], action: "site word", seed: "333"),
+            "items/originals/videos/2D/portrait/AI/external_site/a/four.mp4": labeled([], action: "site word", seed: "444"),
         ])
-        #expect(index.seedVideos(of: one) == [one, "1_sorted/a/portrait/two.mp4"])
-        #expect(index.seedVideos(of: "1_sorted/a/portrait/four.mp4") == ["1_sorted/a/portrait/four.mp4"])
+        #expect(index.seedVideos(of: one) == [one, "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
+        #expect(index.seedVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/four.mp4") == ["items/originals/videos/2D/portrait/AI/external_site/a/four.mp4"])
     }
 }
 
 extension GroupIndexTests {
     @Test func aRecordedOrientationIsTheVideosShapeAndAnyOtherWordIsNone() {
         let index = GroupIndex(sidecars: [
-            "genau/clips/2D/AI/wide.mp4": Sidecar(video: ["orientation": "landscape"], sourceImage: nil),
-            "genau/clips/2D/AI/tall.mp4": Sidecar(video: ["orientation": "portrait"], sourceImage: nil),
-            "genau/clips/2D/AI/odd.mp4": Sidecar(video: ["orientation": "square"], sourceImage: nil),
-            "genau/clips/2D/AI/bare.mp4": Sidecar(video: nil, sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/wide.mp4": Sidecar(video: ["orientation": "landscape"], sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/tall.mp4": Sidecar(video: ["orientation": "portrait"], sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/odd.mp4": Sidecar(video: ["orientation": "square"], sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/bare.mp4": Sidecar(video: nil, sourceImage: nil),
         ])
-        #expect(index.shapesByPath == ["genau/clips/2D/AI/wide.mp4": .landscape,
-                                       "genau/clips/2D/AI/tall.mp4": .portrait])
+        #expect(index.shapesByPath == ["items/enhanced/loops/2D/portrait/AI/origenerator/m/wide.mp4": .landscape,
+                                       "items/enhanced/loops/2D/portrait/AI/origenerator/m/tall.mp4": .portrait])
     }
 }

@@ -1,21 +1,7 @@
 {
-  "_comment": "Placeholder content overlay. The real copy lives in content.local.json (git-ignored, bundled into the app at build time on this machine only). Lanes map a library-relative path prefix to a clip type; orientation is set where the folder dictates one.",
-  "genau_flick_words": {"one": "loop", "many": "loops"},
-  "lanes": [
-    {
-      "prefix": "non_AI/alpha/special",
-      "type": "excerpt",
-      "orientation": "landscape"
-    },
-    {
-      "prefix": "non_AI/alpha/full",
-      "type": "full_length",
-      "orientation": "landscape"
-    },
-    {
-      "prefix": "non_AI/tall",
-      "type": "full_length",
-      "orientation": "portrait"
-    }
-  ]
+  "_comment": "Placeholder content overlay. The real copy lives in content.local.json (git-ignored, bundled into the app at build time on this machine only). It names Genau's items in the family's own words.",
+  "genau_flick_words": {
+    "one": "loop",
+    "many": "loops"
+  }
 }

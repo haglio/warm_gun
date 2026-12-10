@@ -3,7 +3,7 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct PrefetchPlannerTests {
-    static let ten = (0..<10).map { "1_sorted/alpha/portrait/video-\($0).mp4" }
+    static let ten = (0..<10).map { "items/originals/videos/2D/portrait/AI/external_site/alpha/video-\($0).mp4" }
 
     @Test func fetchesTheVideoOnScreenFirstAndThenTheOnesComingUp() {
         #expect(PrefetchPlanner.plan(playlist: Self.ten, index: 3, ahead: 2, back: 0)
@@ -68,9 +68,9 @@ extension PrefetchPlannerTests {
 extension PrefetchPlannerTests {
     @Test(.timeLimit(.minutes(1))) func aWindowVastlyWiderThanTheRunCostsNoMoreThanTheRun() {
         let start = Date()
-        let plan = PrefetchPlanner.plan(playlist: ["1_sorted/alpha/portrait/video-one.mp4"],
+        let plan = PrefetchPlanner.plan(playlist: ["items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4"],
                                         index: 0, ahead: 50_000_000, back: 50_000_000)
-        #expect(plan == ["1_sorted/alpha/portrait/video-one.mp4"])
+        #expect(plan == ["items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4"])
         #expect(Date().timeIntervalSince(start) < 0.05)
     }
 }

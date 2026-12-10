@@ -7,24 +7,21 @@ enum MetadataFetcher {
     /// keeps notices, never info lines, once the process is gone.
     static let log = Logger(subsystem: "com.cmloegcmluin.warmgun", category: "metadata")
 
-    static func survey(client: PCloudClient, libraryPath: String, genauFlicksFolder: String?,
+    static func survey(client: PCloudClient, libraryPath: String, listedFolders: [String],
                        videoPaths: [String]) async -> [SurveyedBranch] {
         var branches: [SurveyedBranch] = []
-        for branch in LibraryPaths.MetadataBranch.allCases {
-            guard let path = branch.path(forLibrary: libraryPath, genauFlicksFolder: genauFlicksFolder) else {
-                log.notice("\(String(describing: branch)) branch: no path for this library")
-                continue
-            }
+        for branch in listedFolders.map(LibraryPaths.MetadataBranch.init(listed:)) {
+            let path = branch.path(forLibrary: libraryPath)
             let files: [LibraryFile]
             do {
                 files = try await client.listLibrary(path: path)
             } catch {
-                log.error("\(String(describing: branch)) branch would not list: \(error.localizedDescription)")
+                log.error("\(branch.listed, privacy: .private) branch would not list: \(error.localizedDescription)")
                 continue
             }
             let index = SidecarIndex(branch: branch, videoPaths: videoPaths,
                                      listing: files.map(\.path))
-            log.notice("\(String(describing: branch)) branch: \(files.count) files listed, \(index.videosByListedSidecar.count) speak for a video")
+            log.notice("\(branch.listed, privacy: .private) branch: \(files.count) files listed, \(index.videosByListedSidecar.count) speak for a video")
             guard !index.videosByListedSidecar.isEmpty else { continue }
             branches.append(SurveyedBranch(path: path, files: files, index: index))
         }
@@ -32,7 +29,7 @@ enum MetadataFetcher {
     }
 
     static func galleryFile(client: PCloudClient, libraryPath: String) async -> LibraryFile? {
-        guard let root = LibraryPaths.metadataRoot(forLibrary: libraryPath) else { return nil }
+        let root = libraryPath + "/" + LibraryPaths.metadataFolder
         let files: [LibraryFile]
         do {
             files = try await client.listLibrary(path: root, recursive: false)
