@@ -180,3 +180,16 @@ extension GroupIndexTests {
         #expect(index.seedVideos(of: "1_sorted/a/portrait/four.mp4") == ["1_sorted/a/portrait/four.mp4"])
     }
 }
+
+extension GroupIndexTests {
+    @Test func aRecordedOrientationIsTheVideosShapeAndAnyOtherWordIsNone() {
+        let index = GroupIndex(sidecars: [
+            "genau/clips/2D/AI/wide.mp4": Sidecar(video: ["orientation": "landscape"], sourceImage: nil),
+            "genau/clips/2D/AI/tall.mp4": Sidecar(video: ["orientation": "portrait"], sourceImage: nil),
+            "genau/clips/2D/AI/odd.mp4": Sidecar(video: ["orientation": "square"], sourceImage: nil),
+            "genau/clips/2D/AI/bare.mp4": Sidecar(video: nil, sourceImage: nil),
+        ])
+        #expect(index.shapesByPath == ["genau/clips/2D/AI/wide.mp4": .landscape,
+                                       "genau/clips/2D/AI/tall.mp4": .portrait])
+    }
+}

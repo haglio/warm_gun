@@ -116,10 +116,11 @@ public enum PlaylistBuilder {
                              overlay: ContentOverlay = .empty,
                              labels: [String: [String]] = [:],
                              recordedTypes: [String: String] = [:],
+                             recordedShapes: [String: VideoShape] = [:],
                              rng: inout some RandomNumberGenerator) -> [String] {
         let videos = catalog.videos.filter {
             survivesFilters($0, options, favoriteKeys, trash, recordedTypes[$0.path],
-                            overlay, labels[$0.path] ?? [])
+                            recordedShapes[$0.path], overlay, labels[$0.path] ?? [])
         }
         if options.latest {
             return videos
@@ -132,13 +133,14 @@ public enum PlaylistBuilder {
         return Weighting.weightedShuffle(survivors, weight: weights.weight(for:), rng: &rng)
     }
 
-    public static func playsInShape(_ video: Video, options: Filters, overlay: ContentOverlay = .empty) -> Bool {
-        (overlay.lane(for: video.path)?.shape ?? video.shape) == options.shape
+    public static func playsInShape(_ video: Video, options: Filters, recorded: VideoShape? = nil,
+                                    overlay: ContentOverlay = .empty) -> Bool {
+        (overlay.lane(for: video.path)?.shape ?? recorded ?? video.shape) == options.shape
     }
 
     private static func survivesFilters(_ video: Video, _ options: Filters,
                                         _ favoriteKeys: Set<String>, _ trash: Set<String>,
-                                        _ recorded: String?,
+                                        _ recorded: String?, _ recordedShape: VideoShape?,
                                         _ overlay: ContentOverlay, _ labels: [String]) -> Bool {
         let type = VideoType.classify(video, recorded: recorded, overlay: overlay)
         let gated = video.path.hasPrefix(LibraryPaths.sortedPrefix)
@@ -148,7 +150,7 @@ public enum PlaylistBuilder {
         let ai = LibraryPaths.isAI(video.path)
         return (type == .genauFlick ? options.flicks : options.videos)
             && (ai ? options.ai : options.nonAI)
-            && playsInShape(video, options: options, overlay: overlay)
+            && playsInShape(video, options: options, recorded: recordedShape, overlay: overlay)
             && !trash.contains(video.path)
             && (!gated || video.size <= options.maxBytes)
             && (!options.favoritesOnly || LibraryPaths.favoriteKey(forVideo: video.path).map(favoriteKeys.contains) == true)
