@@ -39,7 +39,7 @@ final class AppModel: ObservableObject {
     private var corpus = SidecarCorpus()
     private var refreshedMetadata = false
     private var metadataAttempts = 0
-    private var genauFlicksFolder: String?
+    private var listedFolders: [String] = []
     @Published private(set) var message: Message?
     @Published private(set) var paused = false
     @Published private(set) var fastPlay: FastPlayReadout?
@@ -98,7 +98,7 @@ final class AppModel: ObservableObject {
                 overlay = try JSONDecoder().decode(ContentOverlay.self, from: Data(contentsOf: url))
             } catch {
                 overlay = .empty
-                overlayProblem = "Content overlay unreadable — no lanes"
+                overlayProblem = "Content overlay unreadable"
             }
         } else {
             overlay = .empty
@@ -144,11 +144,11 @@ final class AppModel: ObservableObject {
             return
         }
         if journalDirty { Task { await syncWithCloud() } }
-        if settings.libraryPath.isEmpty {
+        if await !holdsTheLibrary(settings.libraryPath) {
             phase = .indexing
             do {
                 guard let client, let found = try await Self.discoverLibrary(client: client) else {
-                    lastProblem = "No folder holding both 0_inbox and 1_sorted found in this account"
+                    lastProblem = "No folder holding both items and metadata found in this account"
                     phase = .needsLibrary
                     return
                 }
@@ -337,20 +337,17 @@ final class AppModel: ObservableObject {
         guard let client else { return }
         if catalog == nil { phase = .indexing }
         do {
-            var files = try await client.listLibrary(path: settings.libraryPath)
-            if let genauPath = LibraryPaths.genauPath(forLibrary: settings.libraryPath),
-               let genau = try? await client.folderSkeleton(path: genauPath),
-               let folder = LibraryPaths.genauFlicksFolder(in: genau),
-               let flicks = try? await client.listLibrary(path: genauPath + "/" + folder) {
-                genauFlicksFolder = folder
-                files += flicks.map { $0.prefixed(LibraryPaths.genauPrefix) }
+            let library = settings.libraryPath
+            let stage = try? await client.folderSkeleton(path: library + "/" + LibraryPaths.enhancedFolder,
+                                                         recursive: false)
+            let folders = LibraryPaths.listedFolders(flicksFolder: stage.flatMap(LibraryPaths.flicksFolder(in:)))
+            var files = try await client.listLibrary(path: library + "/" + folders[0]).map { $0.prefixed(folders[0] + "/") }
+            for folder in folders.dropFirst() {
+                files += ((try? await client.listLibrary(path: library + "/" + folder)) ?? []).map { $0.prefixed(folder + "/") }
             }
-            if let nonAIPath = LibraryPaths.nonAIPath(forLibrary: settings.libraryPath),
-               let scenes = try? await client.listLibrary(path: nonAIPath) {
-                files += scenes.map { $0.prefixed(LibraryPaths.nonAIPrefix) }
-            }
+            listedFolders = folders
             let fresh = Catalog(files: files)
-            carryFlatGenauNames(to: Set(fresh.videos.map(\.path)))
+            carryNamesFromBeforeTheLibraryMoved(to: Set(fresh.videos.map(\.path)))
             let changed = fresh != catalog
             catalog = fresh
             videosByPath = Dictionary(uniqueKeysWithValues: fresh.videos.map { ($0.path, $0) })
@@ -374,10 +371,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func carryFlatGenauNames(to paths: Set<String>) {
+    private func carryNamesFromBeforeTheLibraryMoved(to paths: Set<String>) {
         let before = (trash, favorites)
-        trash = LibraryPaths.rekeyedFlatGenau(trash, against: paths)
-        favorites.rekeyFlatGenau(against: Set(paths.compactMap(LibraryPaths.favoriteKey(forVideo:))))
+        trash = LibraryPaths.rekeyedByFileName(trash, against: paths)
+        favorites.rekeyByFileName(against: Set(paths.compactMap(LibraryPaths.favoriteKey(forVideo:))))
         if before != (trash, favorites) { persistState() }
     }
 
@@ -386,12 +383,11 @@ final class AppModel: ObservableObject {
         refreshedMetadata = true
         metadataAttempts += 1
         let libraryPath = settings.libraryPath
-        let flicksFolder = self.genauFlicksFolder
+        let folders = listedFolders
         let videoPaths = catalog.videos.map(\.path)
         Task {
             var missed = 0
-            let gallery = GalleryRecords(libraryPath: libraryPath, genauFlicksFolder: flicksFolder,
-                                         videoPaths: videoPaths)
+            let gallery = GalleryRecords(videoPaths: videoPaths)
             let galleryFile = await MetadataFetcher.galleryFile(client: client, libraryPath: libraryPath)
             if let galleryFile, corpus.galleryIsStale(galleryFile) {
                 MetadataFetcher.log.notice("the gallery file is written since it was kept: fetching it")
@@ -404,7 +400,7 @@ final class AppModel: ObservableObject {
                 }
             }
             let branches = await MetadataFetcher.survey(client: client, libraryPath: libraryPath,
-                                                      genauFlicksFolder: flicksFolder,
+                                                      listedFolders: folders,
                                                       videoPaths: gallery.videosKeepingSidecars(of: videoPaths))
             guard !branches.isEmpty || galleryFile != nil else {
                 flash("Couldn't reach the videos' records in pCloud", favorite: false)
@@ -500,7 +496,7 @@ final class AppModel: ObservableObject {
         PlaylistBuilder.build(catalog: catalog, options: settings.filters,
                               favoriteKeys: favorites.held, trash: trash,
                               weights: weights,
-                              overlay: overlay, labels: groupIndex.labelsByPath,
+                              labels: groupIndex.labelsByPath,
                               recordedTypes: groupIndex.typesByPath,
                               recordedShapes: groupIndex.shapesByPath, rng: &rng)
     }
@@ -810,7 +806,7 @@ final class AppModel: ObservableObject {
     private func playsInShape(_ path: String) -> Bool {
         guard let video = videosByPath[path] else { return true }
         return PlaylistBuilder.playsInShape(video, options: settings.filters,
-                                            recorded: groupIndex.shapesByPath[path], overlay: overlay)
+                                            recorded: groupIndex.shapesByPath[path])
     }
 
     func toggleShape(_ shape: VideoShape) {
@@ -865,23 +861,34 @@ final class AppModel: ObservableObject {
             }
             flash("Sent to Trash", favorite: false)
             dropFromCache(path)
-            Task { await moveUpscaleToTrash(path) }
+            Task { await moveToTrashInPCloud(path) }
         }
         persistState()
         sync()
     }
 
-    private func moveUpscaleToTrash(_ path: String) async {
-        guard let client, let upscale = LibraryPaths.upscalePath(forOriginal: path),
-              let kino = LibraryPaths.kinoPath(forLibrary: settings.libraryPath) else { return }
-        let trashDir = kino + "/" + LibraryPaths.kinoTrashFolder
-        do {
-            try await client.createFolderIfNotExists(path: trashDir)
-            try await client.renameFile(path: kino + "/" + upscale,
-                                         toPath: trashDir + "/" + (upscale as NSString).lastPathComponent)
-        } catch {
-            flash("Couldn't move it to Trash in pCloud", favorite: false)
+    private func moveToTrashInPCloud(_ path: String) async {
+        guard let client else { return }
+        let library = settings.libraryPath
+        for (index, move) in LibraryPaths.trashMoves(forVideo: path).enumerated() {
+            do {
+                for folder in LibraryPaths.foldersToMake(beforeWriting: move.to) {
+                    try await client.createFolderIfNotExists(path: library + "/" + folder)
+                }
+                try await client.renameFile(path: library + "/" + move.from, toPath: library + "/" + move.to)
+            } catch where index > 0 {
+                MetadataFetcher.log.notice("a trashed video's record stayed where it was: \(error.localizedDescription)")
+            } catch {
+                flash("Couldn't move it to Trash in pCloud", favorite: false)
+                return
+            }
         }
+    }
+
+    private func holdsTheLibrary(_ path: String) async -> Bool {
+        guard !path.isEmpty, let client,
+              let folder = try? await client.folderSkeleton(path: path, recursive: false) else { return false }
+        return LibraryPaths.isLibrary(folder)
     }
 
     func update(filters: Filters) {

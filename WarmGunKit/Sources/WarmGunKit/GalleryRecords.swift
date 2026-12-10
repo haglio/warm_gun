@@ -5,11 +5,10 @@ public struct GalleryRecords: Sendable {
 
     public let videosByKey: [String: String]
 
-    public init(libraryPath: String, genauFlicksFolder: String?, videoPaths: [String]) {
+    public init(videoPaths: [String]) {
         var videosByKey: [String: String] = [:]
         for video in videoPaths {
-            if let key = Self.key(forVideo: video, libraryPath: libraryPath,
-                                   genauFlicksFolder: genauFlicksFolder) { videosByKey[key] = video }
+            if let key = Self.key(forVideo: video) { videosByKey[key] = video }
         }
         self.videosByKey = videosByKey
     }
@@ -30,21 +29,8 @@ public struct GalleryRecords: Sendable {
         return records
     }
 
-    private static func key(forVideo video: String, libraryPath: String, genauFlicksFolder: String?) -> String? {
-        guard let path = libraryPathOf(video, libraryPath: libraryPath, genauFlicksFolder: genauFlicksFolder)
-        else { return nil }
-        return LibraryPaths.relativeToLibraryRoot(path, forLibrary: libraryPath)
-    }
-
-    private static func libraryPathOf(_ video: String, libraryPath: String, genauFlicksFolder: String?) -> String? {
-        if LibraryPaths.isGenauFlick(video) {
-            let inner = String(video.dropFirst(LibraryPaths.genauPrefix.count))
-            guard LibraryPaths.isUnderAnAIFolder(inner), let folder = genauFlicksFolder,
-                  let genau = LibraryPaths.genauPath(forLibrary: libraryPath) else { return nil }
-            return genau + "/" + folder + "/" + inner
-        }
-        guard let kino = LibraryPaths.kinoPath(forLibrary: libraryPath),
-              let upscale = LibraryPaths.upscalePath(forOriginal: video) else { return nil }
-        return kino + "/" + upscale
+    private static func key(forVideo video: String) -> String? {
+        guard let filed = LibraryPaths.filed(video), filed.isAI else { return nil }
+        return filed.isFlick ? video : LibraryPaths.enhancedPath(forOriginal: video)
     }
 }

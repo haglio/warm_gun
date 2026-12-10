@@ -2,9 +2,9 @@ import Testing
 @testable import WarmGunKit
 
 @Suite struct SessionTests {
-    static let three = ["1_sorted/alpha/portrait/video-one.mp4",
-                        "1_sorted/alpha/portrait/video-two.mp4",
-                        "1_sorted/beta/landscape/video-three.mp4"]
+    static let three = ["items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4",
+                        "items/originals/videos/2D/portrait/AI/external_site/alpha/video-two.mp4",
+                        "items/originals/videos/2D/landscape/AI/external_site/beta/video-three.mp4"]
 
     @Test func startsOnTheFirstEntryAndStagesTheOneAfterIt() {
         let session = Session(playlist: Self.three)
@@ -87,7 +87,7 @@ extension SessionTests {
 extension SessionTests {
     @Test func playingANewcomerSplicesItInAfterTheCurrentVideoAndPlaysIt() {
         var session = Session(playlist: Self.three)
-        let newcomer = "1_sorted/gamma/portrait/video-four.mp4"
+        let newcomer = "items/originals/videos/2D/portrait/AI/external_site/gamma/video-four.mp4"
         session.playFile(newcomer)
         #expect(session.index == 1)
         #expect(session.current == newcomer)
@@ -108,8 +108,8 @@ extension SessionTests {
 extension SessionTests {
     @Test func replacingThePlaylistRestartsAtTheTopWhenTheVideoIsGone() {
         var session = Session(playlist: Self.three, index: 1)
-        let rebuilt = ["1_sorted/gamma/portrait/video-four.mp4",
-                       "1_sorted/gamma/landscape/video-five.mp4"]
+        let rebuilt = ["items/originals/videos/2D/portrait/AI/external_site/gamma/video-four.mp4",
+                       "items/originals/videos/2D/landscape/AI/external_site/gamma/video-five.mp4"]
         session.replacePlaylist(rebuilt)
         #expect(session.index == 0)
         #expect(session.current == rebuilt[0])
@@ -121,9 +121,9 @@ extension SessionTests {
     @Test func replacingThePlaylistKeepsTheVideoOnScreenWhenItSurvives() {
         var session = Session(playlist: Self.three, index: 1)
         session.setLocked(true)
-        session.replacePlaylist(["1_sorted/gamma/portrait/video-four.mp4",
+        session.replacePlaylist(["items/originals/videos/2D/portrait/AI/external_site/gamma/video-four.mp4",
                                  Self.three[1],
-                                 "1_sorted/gamma/landscape/video-five.mp4"])
+                                 "items/originals/videos/2D/landscape/AI/external_site/gamma/video-five.mp4"])
         #expect(session.current == Self.three[1])
         #expect(session.index == 1)
         #expect(session.locked)
@@ -190,8 +190,8 @@ extension SessionTests {
     @Test func aRebuildThatLosesTheHeldVideoReleasesTheHold() {
         var session = Session(playlist: Self.three, index: 1)
         session.setLocked(true)
-        session.replacePlaylist(["1_sorted/gamma/portrait/video-four.mp4",
-                                 "1_sorted/gamma/landscape/video-five.mp4"])
+        session.replacePlaylist(["items/originals/videos/2D/portrait/AI/external_site/gamma/video-four.mp4",
+                                 "items/originals/videos/2D/landscape/AI/external_site/gamma/video-five.mp4"])
         #expect(session.index == 0)
         #expect(session.locked == false)
     }

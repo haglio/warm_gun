@@ -13,19 +13,71 @@ public enum VideoShape: String, Codable, CaseIterable, Sendable {
 }
 
 public enum LibraryPaths {
-    public struct Original: Equatable, Sendable {
-        public let source: String
-        public let shape: VideoShape
-        public let stem: String
+    public static let itemsFolder = "items"
+    public static let metadataFolder = "metadata"
+    static let originals = "originals", enhanced = "enhanced", trash = "trash"
+    static let videos = "videos", images = "images", flat = "2D"
+    static let ai = "AI", nonAI = "non_AI", origenerator = "origenerator", externalSite = "external_site"
+    static let clipsCategory = "clips"
+    public static let flickSource = "genau"
+    public static let upscaleSuffix = "_topaz"
+    private static let foldersAPlaceHolds = 7
+
+    public struct Filed: Equatable, Sendable {
+        public let stage: String
+        public let itemType: String
+        public let presentation: String
+        public let geometry: String
+        public let intelligence: String
+        public let category: String
+        public let subcategory: String
+        public let inside: [String]
+
+        public var name: String { inside[inside.count - 1] }
+
+        public var stem: String {
+            let dot = name.lastIndex(of: ".")!
+            return String(name[..<dot])
+        }
+
+        public var isAI: Bool { intelligence == LibraryPaths.ai }
+
+        public var isFlick: Bool { itemType != LibraryPaths.videos && itemType != LibraryPaths.images }
+
+        public var source: String {
+            if isFlick { return LibraryPaths.flickSource }
+            guard isAI else { return LibraryPaths.nonAI }
+            return category == LibraryPaths.externalSite ? subcategory : LibraryPaths.origenerator
+        }
+
+        public var shape: VideoShape? { VideoShape(rawValue: geometry) }
+
+        public var path: String { under(LibraryPaths.itemsFolder) }
+
+        public var recordPath: String {
+            LibraryPaths.metadataFolder + LibraryPaths.dropExtension(under(""))! + ".json"
+        }
+
+        func at(stage: String, name: String? = nil) -> Filed {
+            Filed(stage: stage, itemType: itemType, presentation: presentation, geometry: geometry,
+                  intelligence: intelligence, category: category, subcategory: subcategory,
+                  inside: inside.dropLast() + [name ?? self.name])
+        }
+
+        private func under(_ tree: String) -> String {
+            ([tree, stage, itemType, presentation, geometry, intelligence, category, subcategory] + inside)
+                .joined(separator: "/")
+        }
     }
 
-    public static func parseOriginal(_ path: String) -> Original? {
+    public static func filed(_ path: String) -> Filed? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 4, parts[0] == sortedFolder,
-              let shape = VideoShape(rawValue: parts[2]) else { return nil }
-        let file = parts[3]
-        guard let dot = file.lastIndex(of: "."), dot != file.startIndex else { return nil }
-        return Original(source: parts[1], shape: shape, stem: String(file[..<dot]))
+        guard parts.count > foldersAPlaceHolds + 1, parts[0] == itemsFolder,
+              !parts.contains(where: \.isEmpty), dropExtension(parts[parts.count - 1]) != nil else { return nil }
+        let place = parts[1...foldersAPlaceHolds]
+        return Filed(stage: place[1], itemType: place[2], presentation: place[3], geometry: place[4],
+                     intelligence: place[5], category: place[6], subcategory: place[7],
+                     inside: Array(parts[(foldersAPlaceHolds + 1)...]))
     }
 
     public static let videoExtensions: Set<String> = ["mp4", "mkv", "mov", "avi", "webm", "m4v"]
@@ -35,17 +87,49 @@ public enum LibraryPaths {
         return videoExtensions.contains(path[path.index(after: dot)...].lowercased())
     }
 
-    public static let upscaleSuffix = "_topaz"
-    public static let kinoUpscalesFolder = "2D/AI"
-    public static let kinoTrashFolder = "trash"
-
-    public static func kinoPath(forLibrary libraryPath: String) -> String? {
-        replacingLastFolders(2, of: libraryPath, with: "kino")
+    public static func isAI(_ videoPath: String) -> Bool {
+        filed(videoPath)?.isAI == true
     }
 
-    public static func upscalePath(forOriginal path: String) -> String? {
-        guard let o = parseOriginal(path) else { return nil }
-        return "\(kinoUpscalesFolder)/\(o.shape.rawValue)/\(o.source)/\(o.stem)\(upscaleSuffix).mp4"
+    public static func isGenauFlick(_ videoPath: String) -> Bool {
+        filed(videoPath)?.isFlick == true
+    }
+
+    public static func isAIVideo(_ videoPath: String) -> Bool {
+        guard let filed = filed(videoPath) else { return false }
+        return filed.isAI && !filed.isFlick
+    }
+
+    public static func enhancedPath(forOriginal path: String) -> String? {
+        guard let filed = filed(path), filed.stage == originals, !filed.isFlick else { return nil }
+        return filed.at(stage: enhanced, name: filed.stem + upscaleSuffix + ".mp4").path
+    }
+
+    public static func trashPath(for path: String) -> String? {
+        filed(path)?.at(stage: trash).path
+    }
+
+    public struct Move: Equatable, Sendable {
+        public let from: String
+        public let to: String
+    }
+
+    public static func trashMoves(forVideo path: String) -> [Move] {
+        guard isAIVideo(path), let enhanced = enhancedPath(forOriginal: path).flatMap(filed) else { return [] }
+        let trashed = enhanced.at(stage: trash)
+        return [Move(from: enhanced.path, to: trashed.path), Move(from: enhanced.recordPath, to: trashed.recordPath)]
+    }
+
+    public static func foldersToMake(beforeWriting path: String) -> [String] {
+        let folders = path.split(separator: "/").dropLast().map(String.init)
+        return (2...max(2, folders.count)).compactMap { count in
+            count <= folders.count ? folders.prefix(count).joined(separator: "/") : nil
+        }
+    }
+
+    public static func isLibrary(_ entry: PCloudEntry) -> Bool {
+        let names = Set((entry.contents ?? []).filter(\.isfolder).map(\.name))
+        return names.contains(itemsFolder) && names.contains(metadataFolder)
     }
 
     public static func discoverLibrary(root: PCloudEntry, at basePath: String = "") -> String? {
@@ -66,119 +150,55 @@ public enum LibraryPaths {
     private static func collectLibraryCandidates(_ entry: PCloudEntry, at path: String,
                                                  into candidates: inout [String]) {
         guard entry.isfolder else { return }
-        let children = entry.contents ?? []
-        let names = Set(children.filter(\.isfolder).map(\.name))
-        if names.contains("0_inbox") && names.contains(sortedFolder) {
+        if isLibrary(entry) {
             candidates.append(path.isEmpty ? "/" : path)
         }
-        for child in children where child.isfolder {
+        for child in entry.contents ?? [] where child.isfolder {
             collectLibraryCandidates(child, at: path + "/" + child.name, into: &candidates)
         }
     }
 
-    private static func replacingLastFolders(_ count: Int, of path: String, with name: String) -> String? {
-        let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
-        guard parts.count > count else { return nil }
-        return "/" + (parts.dropLast(count) + [name]).joined(separator: "/")
-    }
+    public static let enhancedFolder = itemsFolder + "/" + enhanced
 
-    public static func genauPath(forLibrary libraryPath: String) -> String? {
-        replacingLastFolders(2, of: libraryPath, with: "genau")
-    }
-
-    public static func genauFlicksFolder(in genau: PCloudEntry) -> String? {
-        let fitting = (genau.contents ?? []).filter { folder in
-            folder.isfolder && folder.name != genauTrashFolder
-                && (folder.contents ?? []).contains { $0.isfolder && $0.name == "2D" }
-        }
+    public static func flicksFolder(in stage: PCloudEntry) -> String? {
+        let fitting = (stage.contents ?? []).filter { $0.isfolder && $0.name != videos && $0.name != images }
         return fitting.count == 1 ? fitting[0].name : nil
     }
 
-    static let genauTrashFolder = "trash"
+    public static func listedFolders(flicksFolder: String?) -> [String] {
+        let videosFolder = [itemsFolder, originals, videos, flat].joined(separator: "/")
+        guard let flicksFolder else { return [videosFolder] }
+        return [videosFolder] + [enhanced, originals].map { [itemsFolder, $0, flicksFolder, flat].joined(separator: "/") }
+    }
 
-    public static let genauPrefix = "genau/clips/"
-
-    public static let genauFlatPrefix = genauPrefix + "2D/"
-
-    public static func rekeyedFlatGenau(_ entries: Set<String>, against current: Set<String>) -> Set<String> {
+    public static func rekeyedByFileName(_ entries: Set<String>, against current: Set<String>) -> Set<String> {
         var byFileName: [String: [String]] = [:]
-        for entry in current where isGenauFlick(entry) {
-            guard let name = entry.split(separator: "/").last.map(String.init) else { continue }
+        for entry in current {
+            guard let name = filename(ofVideo: entry) else { continue }
             byFileName[name, default: []].append(entry)
         }
         return Set(entries.map { entry in
-            guard isGenauFlick(entry) else { return entry }
-            let rest = String(entry.dropFirst(genauPrefix.count))
-            guard !rest.isEmpty, !rest.contains("/"),
-                  let matches = byFileName[rest], matches.count == 1 else { return entry }
+            guard entry.contains("/"), !entry.hasPrefix(itemsFolder + "/"),
+                  let name = filename(ofVideo: entry),
+                  let matches = byFileName[name], matches.count == 1 else { return entry }
             return matches[0]
         })
     }
 
-    public static func nonAIPath(forLibrary libraryPath: String) -> String? {
-        replacingLastFolders(1, of: libraryPath, with: "non_AI")
-    }
+    public struct MetadataBranch: Hashable, Sendable {
+        public let listed: String
 
-    public static let nonAIPrefix = "non_AI/"
+        public init(listed: String) {
+            self.listed = listed
+        }
 
-    public static let sortedFolder = "1_sorted"
-
-    public static let sortedPrefix = sortedFolder + "/"
-
-    public static func isGenauFlick(_ videoPath: String) -> Bool {
-        videoPath.hasPrefix(genauPrefix)
-    }
-
-    public static func isAI(_ videoPath: String) -> Bool {
-        videoPath.hasPrefix(sortedPrefix)
-            || (isGenauFlick(videoPath) && isUnderAnAIFolder(String(videoPath.dropFirst(genauPrefix.count))))
-    }
-
-    public static func isUnderAnAIFolder(_ path: String) -> Bool {
-        let folders = path.split(separator: "/")
-        let ai = kinoUpscalesFolder.split(separator: "/")
-        return folders.indices.contains { folders[$0...].starts(with: ai) }
-    }
-
-    public static func metadataRoot(forLibrary libraryPath: String) -> String? {
-        replacingLastFolders(3, of: libraryPath, with: "metadata")
-    }
-
-    public static func relativeToLibraryRoot(_ path: String, forLibrary libraryPath: String) -> String? {
-        let rootDepth = libraryPath.split(separator: "/").count - 4
-        guard rootDepth >= 0 else { return nil }
-        return path.split(separator: "/").dropFirst(rootDepth).joined(separator: "/")
-    }
-
-    public enum MetadataBranch: String, CaseIterable, Sendable {
-        case ai
-        case genau
-        case nonAI
-
-        public func path(forLibrary libraryPath: String, genauFlicksFolder: String?) -> String? {
-            guard let root = LibraryPaths.metadataRoot(forLibrary: libraryPath) else { return nil }
-            switch self {
-            case .ai: return root + "/kino/" + LibraryPaths.kinoUpscalesFolder
-            case .genau: return genauFlicksFolder.map { root + "/genau/" + $0 }
-            case .nonAI: return root + "/2D/non_AI"
-            }
+        public func path(forLibrary libraryPath: String) -> String {
+            libraryPath + "/" + LibraryPaths.metadataFolder + listed.dropFirst(LibraryPaths.itemsFolder.count)
         }
 
         public func sidecarPath(forVideo videoPath: String) -> String? {
-            switch self {
-            case .ai:
-                guard let original = LibraryPaths.parseOriginal(videoPath) else { return nil }
-                return "\(original.shape.rawValue)/\(original.source)/\(original.stem)\(LibraryPaths.upscaleSuffix)"
-            case .genau:
-                guard LibraryPaths.isGenauFlick(videoPath) else { return nil }
-                return LibraryPaths.dropExtension(
-                    String(videoPath.dropFirst(LibraryPaths.genauPrefix.count)))
-            case .nonAI:
-                guard videoPath.hasPrefix(LibraryPaths.nonAIPrefix) else { return nil }
-                let inner = String(videoPath.dropFirst(LibraryPaths.nonAIPrefix.count))
-                guard !inner.isEmpty else { return nil }
-                return LibraryPaths.dropExtension(inner)
-            }
+            guard videoPath.hasPrefix(listed + "/") else { return nil }
+            return LibraryPaths.dropExtension(String(videoPath.dropFirst(listed.count + 1)))
         }
     }
 
@@ -197,8 +217,7 @@ public enum LibraryPaths {
     }
 
     public static func favoriteKey(forVideo path: String) -> String? {
-        if let original = parseOriginal(path) { return original.stem }
-        guard isGenauFlick(path) || path.hasPrefix(nonAIPrefix) else { return nil }
-        return dropExtension(path)
+        guard let filed = filed(path) else { return nil }
+        return filed.isAI && !filed.isFlick ? filed.stem : dropExtension(path)
     }
 }
