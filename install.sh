@@ -27,7 +27,11 @@ locked() {
   xcrun devicectl device info lockState --device "$DEVICE" --quiet --json-output - 2>/dev/null | python3 tools/phone.py locked
 }
 running() {
-  xcrun devicectl device info processes --device "$DEVICE" --quiet --json-output - 2>/dev/null | python3 tools/phone.py running
+  local app
+  app=$(xcrun devicectl device info apps --device "$DEVICE" --bundle-id "$bundle" --quiet --json-output - 2>/dev/null \
+    | python3 tools/phone.py installed-at)
+  xcrun devicectl device info processes --device "$DEVICE" --quiet --json-output - 2>/dev/null \
+    | python3 tools/phone.py running "$app"
 }
 if [[ -n "$upkeep" ]]; then
   if locked; then try_later "The iPhone is locked."; fi

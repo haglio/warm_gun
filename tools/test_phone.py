@@ -17,14 +17,23 @@ class WhatDevicectlSays(unittest.TestCase):
         self.assertTrue(phone.locked('{"result": {"passcodeRequired": true}}'))
         self.assertTrue(phone.locked(""))
 
-    def test_warm_gun_runs_when_a_process_comes_from_its_app(self):
+    def test_an_app_is_found_at_the_place_the_phone_installed_it(self):
+        listed = '{"result": {"apps": [{"url": "file:///private/var/containers/Bundle/Application/ABC/Warm%20Gun.app/"}]}}'
+
+        self.assertEqual(phone.installed_at(listed),
+                         "file:///private/var/containers/Bundle/Application/ABC/Warm%20Gun.app/")
+        self.assertEqual(phone.installed_at('{"result": {"apps": []}}'), "")
+
+    def test_an_app_runs_when_a_process_comes_from_where_it_is_installed(self):
+        production = "file:///private/var/containers/Bundle/Application/ABC/Warm%20Gun.app/"
+        preview = "file:///private/var/containers/Bundle/Application/XYZ/Warm%20Gun.app/"
         running = ('{"result": {"runningProcesses": [{"executable": "file:///usr/libexec/somethingd"}, '
-                   '{"executable": "file:///private/var/containers/Bundle/Application/ABC/Warm%20Gun.app/Warm%20Gun"}'
+                   '{"executable": "file:///private/var/containers/Bundle/Application/XYZ/Warm%20Gun.app/Warm%20Gun"}'
                    ']}}')
 
-        self.assertTrue(phone.runs_warm_gun(running))
-        self.assertFalse(phone.runs_warm_gun('{"result": {"runningProcesses": []}}'))
-
+        self.assertTrue(phone.runs(running, preview))
+        self.assertFalse(phone.runs(running, production))
+        self.assertFalse(phone.runs(running, ""))
 
 if __name__ == "__main__":
     unittest.main()
