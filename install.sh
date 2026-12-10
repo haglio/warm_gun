@@ -7,9 +7,7 @@ exec > >(tee build/install.log) 2>&1
 echo "This run is logged to $PWD/build/install.log."
 
 source tools/require_overlay.sh
-production=0; [[ -d .git ]] && production=1
-icon=AppIconPreview; bundle=com.cmloegcmluin.warmgun.preview
-(( production )) && { icon=AppIcon; bundle=com.cmloegcmluin.warmgun; }
+bundle=com.cmloegcmluin.warmgun.preview; (( production )) && bundle=com.cmloegcmluin.warmgun
 upkeep=${HAGLIO_UPKEEP:-}
 try_later() { echo "$1" >&2; exit 75; }
 
