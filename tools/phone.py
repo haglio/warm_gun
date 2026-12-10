@@ -4,9 +4,6 @@ import json
 import sys
 from urllib.parse import unquote
 
-APP = "Warm Gun.app"
-
-
 def _result(said: str) -> dict:
     try:
         return json.loads(said)["result"]
@@ -23,18 +20,24 @@ def locked(lock_state: str) -> bool:
     return _result(lock_state).get("passcodeRequired") is not False
 
 
-def runs_warm_gun(processes: str) -> bool:
-    return any(f"/{APP}/" in unquote(process.get("executable", ""))
-               for process in _result(processes).get("runningProcesses", []))
+def installed_at(listed: str) -> str:
+    found = _result(listed).get("apps", [])
+    return found[0].get("url", "") if found else ""
+
+
+def runs(processes: str, app: str) -> bool:
+    return bool(app) and any(unquote(process.get("executable", "")).startswith(unquote(app))
+                             for process in _result(processes).get("runningProcesses", []))
 
 
 def main(arguments: list[str]) -> int:
     asked = arguments[0]
-    if asked == "device":
-        print(device(sys.stdin.read()))
+    if asked in ("device", "installed-at"):
+        print({"device": device, "installed-at": installed_at}[asked](sys.stdin.read()))
         return 0
-    answer = {"locked": locked, "running": runs_warm_gun}[asked](sys.stdin.read())
-    return 0 if answer else 1
+    if asked == "running":
+        return 0 if runs(sys.stdin.read(), arguments[1]) else 1
+    return 0 if locked(sys.stdin.read()) else 1
 
 
 if __name__ == "__main__":
