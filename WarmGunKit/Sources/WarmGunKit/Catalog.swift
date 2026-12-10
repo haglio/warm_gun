@@ -92,7 +92,6 @@ public struct Catalog: Codable, Equatable, Sendable {
         guard filed.isFlick else { return filed.stage == LibraryPaths.originals }
         if filed.stage == LibraryPaths.enhanced { return true }
         return filed.stage == LibraryPaths.originals && !filed.isAI
-            && !enhancedFlicks.contains(filed.at(stage: LibraryPaths.enhanced,
-                                                 name: filed.stem + LibraryPaths.upscaleSuffix + ".mp4").path)
+            && !enhancedFlicks.contains(filed.enhancedTwin.path)
     }
 }
