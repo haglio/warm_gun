@@ -84,7 +84,7 @@ public struct Catalog: Codable, Equatable, Sendable {
     public init(files: [LibraryFile]) {
         let filed = files.map { LibraryPaths.filed($0.path) }
         let originals = Set(filed.compactMap { $0 }.filter { $0.stage == LibraryPaths.originals }
-            .map { Self.matched($0) })
+            .map { Self.matched($0.original) })
         videos = zip(files, filed).filter { $0.1.map { Self.plays($0, originals: originals) } ?? false }
             .map(\.0).compactMap(Video.init(file:))
     }

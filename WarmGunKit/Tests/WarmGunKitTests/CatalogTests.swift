@@ -88,6 +88,14 @@ extension CatalogTests {
                                               "\(Self.originals)/landscape/AI/external_site/beta/three.mp4",
                                               "\(enhanced)/AI/external_site/beta/orphan_topaz.mp4"])
     }
+
+    @Test func anOriginalWhoseOwnNameEndsInAProcessingSuffixStillHidesItsEnhancedCopy() {
+        let catalog = Catalog(files: [
+            Self.file("\(Self.originals)/landscape/AI/external_site/beta/four_apo8_gcg5.mp4"),
+            Self.file("items/enhanced/videos/2D/landscape/AI/external_site/beta/four_apo8_gcg5_topaz.mp4"),
+        ])
+        #expect(catalog.videos.map(\.path) == ["\(Self.originals)/landscape/AI/external_site/beta/four_apo8_gcg5.mp4"])
+    }
 }
 
 extension CatalogTests {
