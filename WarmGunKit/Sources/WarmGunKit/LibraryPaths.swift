@@ -46,6 +46,8 @@ public enum LibraryPaths {
 
         public var isFlick: Bool { itemType != LibraryPaths.videos && itemType != LibraryPaths.images }
 
+        var isEnhancedOnlyOnceSent: Bool { isFlick && category == LibraryPaths.origenerator }
+
         public var source: String {
             if isFlick { return LibraryPaths.flickSource }
             guard isAI else { return LibraryPaths.nonAI }
