@@ -68,6 +68,11 @@ extension CatalogTests {
         ])
         #expect(catalog.videos.map(\.path) == ["\(originals)/sent.mp4"])
     }
+
+    @Test func aGenauItemAnythingButOrigeneratorMadePlaysItsOriginalWithNoEnhancedCopy() {
+        let original = "items/originals/loops/2D/portrait/non_AI/genaumacher/s/never-enhanced.mp4"
+        #expect(Catalog(files: [Self.file(original)]).videos.map(\.path) == [original])
+    }
 }
 
 extension CatalogTests {
