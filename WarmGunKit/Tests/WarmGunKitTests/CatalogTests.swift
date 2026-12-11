@@ -46,17 +46,18 @@ extension CatalogTests {
         #expect(catalog.videos[1].shape == .portrait)
     }
 
-    @Test func aFlickPlaysEnhancedOrAsANonAIFlickNeverEnhancedAsGenauPlaysThem() {
+    @Test func aFlickPlaysItsOriginalOrItsEnhancedCopyWhenItHasNoOriginal() {
         let catalog = Catalog(files: [
-            Self.file("items/originals/loops/2D/portrait/AI/origenerator/m/waiting.mp4", id: 1),
-            Self.file("items/originals/loops/2D/portrait/non_AI/genaumacher/s/as-made.mp4", id: 2),
-            Self.file("items/originals/loops/2D/portrait/non_AI/genaumacher/s/twin.mp4", id: 3),
-            Self.file("\(Self.enhancedLoops)/portrait/non_AI/genaumacher/s/twin_topaz.mp4", id: 4),
+            Self.file("items/originals/loops/2D/portrait/AI/origenerator/m/never-enhanced.mp4", id: 1),
+            Self.file("items/originals/loops/2D/portrait/non_AI/genaumacher/s/twin.mp4", id: 2),
+            Self.file("\(Self.enhancedLoops)/portrait/non_AI/genaumacher/s/twin_topaz.mp4", id: 3),
+            Self.file("\(Self.enhancedLoops)/portrait/AI/origenerator/m/only-enhanced_topaz.mp4", id: 4),
             Self.file("items/enhanced/loops/VR/a_projection/AI/origenerator/m/round_topaz.mp4", id: 5),
         ])
         #expect(catalog.videos.map(\.path) == [
-            "items/originals/loops/2D/portrait/non_AI/genaumacher/s/as-made.mp4",
-            "\(Self.enhancedLoops)/portrait/non_AI/genaumacher/s/twin_topaz.mp4",
+            "items/originals/loops/2D/portrait/AI/origenerator/m/never-enhanced.mp4",
+            "items/originals/loops/2D/portrait/non_AI/genaumacher/s/twin.mp4",
+            "\(Self.enhancedLoops)/portrait/AI/origenerator/m/only-enhanced_topaz.mp4",
         ])
     }
 }
@@ -72,18 +73,20 @@ extension CatalogTests {
         #expect(catalog.videos[1].stem == "scene-three")
     }
 
-    @Test func aNonAIVideoPlaysItsEnhancedCopyOrItsOriginalWhenItHasNone() {
-        let enhanced = "items/enhanced/videos/2D/landscape/non_AI"
+    @Test func everyVideoPlaysItsOriginalOrItsEnhancedCopyWhenItHasNoOriginal() {
+        let enhanced = "items/enhanced/videos/2D/landscape"
         let catalog = Catalog(files: [
             Self.file("\(Self.originals)/landscape/non_AI/full/alpha/scene-one.mp4"),
-            Self.file("\(enhanced)/full/alpha/scene-one_apo8_iris2.mp4"),
-            Self.file("\(enhanced)/clips/alpha/only-enhanced_iris2.mp4"),
-            Self.file("\(Self.originals)/landscape/non_AI/full/alpha/never-enhanced.mp4"),
-            Self.file("items/enhanced/videos/2D/landscape/AI/external_site/beta/three_topaz.mp4"),
+            Self.file("\(enhanced)/non_AI/full/alpha/scene-one_apo8_iris2.mp4"),
+            Self.file("\(enhanced)/non_AI/clips/alpha/only-enhanced_iris2.mp4"),
+            Self.file("\(Self.originals)/landscape/AI/external_site/beta/three.mp4"),
+            Self.file("\(enhanced)/AI/external_site/beta/three_topaz.mp4"),
+            Self.file("\(enhanced)/AI/external_site/beta/orphan_topaz.mp4"),
         ])
-        #expect(catalog.videos.map(\.path) == ["\(enhanced)/full/alpha/scene-one_apo8_iris2.mp4",
-                                              "\(enhanced)/clips/alpha/only-enhanced_iris2.mp4",
-                                              "\(Self.originals)/landscape/non_AI/full/alpha/never-enhanced.mp4"])
+        #expect(catalog.videos.map(\.path) == ["\(Self.originals)/landscape/non_AI/full/alpha/scene-one.mp4",
+                                              "\(enhanced)/non_AI/clips/alpha/only-enhanced_iris2.mp4",
+                                              "\(Self.originals)/landscape/AI/external_site/beta/three.mp4",
+                                              "\(enhanced)/AI/external_site/beta/orphan_topaz.mp4"])
     }
 }
 

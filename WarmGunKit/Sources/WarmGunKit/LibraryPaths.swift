@@ -182,8 +182,7 @@ public enum LibraryPaths {
     }
 
     public static func listedFolders(flicksFolder: String?) -> [String] {
-        let videosFolders = [[itemsFolder, originals, videos, flat]]
-            + [VideoShape.portrait, .landscape].map { [itemsFolder, enhanced, videos, flat, $0.rawValue, nonAI] }
+        let videosFolders = [originals, enhanced].map { [itemsFolder, $0, videos, flat] }
         let flicksFolders = flicksFolder.map { folder in [enhanced, originals].map { [itemsFolder, $0, folder, flat] } } ?? []
         return (videosFolders + flicksFolders).map { $0.joined(separator: "/") }
     }
