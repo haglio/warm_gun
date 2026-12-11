@@ -59,3 +59,15 @@ for attempt in 1 2 3; do
   sleep 5
 done
 echo "Installed onto $DEVICE."
+
+preview_record="$(git rev-parse --git-common-dir)/warm-gun-preview"
+remove_the_preview_once_all_it_was_built_from_has_shipped() {
+  [[ -f "$preview_record" ]] && python3 tools/phone.py shipped "$(<"$preview_record")" || return 0
+  xcrun devicectl device uninstall app --device "$DEVICE" com.cmloegcmluin.warmgun.preview && rm -f "$preview_record"
+  echo "Removed the preview, whose changes have all shipped."
+}
+if (( production )); then
+  remove_the_preview_once_all_it_was_built_from_has_shipped
+else
+  git rev-parse HEAD > "$preview_record"
+fi
