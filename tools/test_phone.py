@@ -37,3 +37,14 @@ class WhatDevicectlSays(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhetherThePreviewHasShipped(unittest.TestCase):
+    def test_a_preview_has_shipped_once_every_one_of_its_commits_is_on_main(self):
+        self.assertTrue(phone.shipped(["Play the originals", "Name the icon"], {"Name the icon", "Play the originals"}))
+
+    def test_a_preview_with_a_commit_main_lacks_has_not_shipped(self):
+        self.assertFalse(phone.shipped(["Play the originals", "Still in review"], {"Play the originals"}))
+
+    def test_a_preview_built_from_main_itself_has_shipped(self):
+        self.assertTrue(phone.shipped([], set()))

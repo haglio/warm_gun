@@ -51,7 +51,8 @@ phone is away, locked or has Warm Gun open, it tries again on its next pass.
 A preview is `./install.sh` run from a worktree: it installs a second Warm Gun
 (bundle id `com.cmloegcmluin.warmgun.preview`, the yellow icon) beside
 production, which it never replaces, so it needs no yes from him; it replaces
-only an older preview. Both share production's pCloud login through the
+only an older preview, and the production install after a ship removes it once
+every change it was built from has shipped. Both share production's pCloud login through the
 keychain group in `WarmGun-iOS.entitlements`, and keep their own settings.
 It reaches the phone over Wi-Fi as well as by cable, so never ask him to plug
 it in. Run by hand, the script waits for an unlock; ask for one only when it
