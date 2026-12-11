@@ -17,7 +17,10 @@ not alone.
   suffixes stripped, as `library_layout.original_of` pairs them. The owner
   asked for "the non-upscaled ones" (2026-08-23: an AI original was about
   2 MB, its Topaz copy about 256 MB), and on 2026-12-11 for every video in
-  the library to have one entry, its original when there is one. A catalog path is the item's path from the library root.
+  the library to have one entry, its original when there is one. An
+  Origenerator item in Genau's folder never sent to Genau is left out: Evolver enhances one
+  only once it is sent, so its original plays only beside an enhanced copy
+  (the owner's decision, 2026-12-11). A catalog path is the item's path from the library root.
   A video's shape is the folder it is filed in, and a non-AI video filed
   among `clips` is an excerpt, among `full` a full-length video.
 - **The library is found, never typed.** It is the one folder in the

@@ -83,16 +83,22 @@ public struct Catalog: Codable, Equatable, Sendable {
 
     public init(files: [LibraryFile]) {
         let filed = files.map { LibraryPaths.filed($0.path) }
-        let originals = Set(filed.compactMap { $0 }.filter { $0.stage == LibraryPaths.originals }
-            .map { Self.matched($0.original) })
-        videos = zip(files, filed).filter { $0.1.map { Self.plays($0, originals: originals) } ?? false }
+        let originals = Self.pairedOriginals(filed, at: LibraryPaths.originals)
+        let enhanced = Self.pairedOriginals(filed, at: LibraryPaths.enhanced)
+        videos = zip(files, filed)
+            .filter { $0.1.map { Self.plays($0, originals: originals, enhanced: enhanced) } ?? false }
             .map(\.0).compactMap(Video.init(file:))
     }
 
-    private static func plays(_ filed: LibraryPaths.Filed, originals: Set<String>) -> Bool {
+    private static func plays(_ filed: LibraryPaths.Filed, originals: Set<String>, enhanced: Set<String>) -> Bool {
         guard filed.presentation == LibraryPaths.flat else { return false }
-        if filed.stage == LibraryPaths.originals { return true }
-        return filed.stage == LibraryPaths.enhanced && !originals.contains(matched(filed.original))
+        let paired = matched(filed.original)
+        if filed.stage == LibraryPaths.originals { return !filed.isEnhancedOnlyOnceSent || enhanced.contains(paired) }
+        return filed.stage == LibraryPaths.enhanced && !originals.contains(paired)
+    }
+
+    private static func pairedOriginals(_ filed: [LibraryPaths.Filed?], at stage: String) -> Set<String> {
+        Set(filed.compactMap { $0 }.filter { $0.stage == stage }.map { matched($0.original) })
     }
 
     private static func matched(_ filed: LibraryPaths.Filed) -> String {

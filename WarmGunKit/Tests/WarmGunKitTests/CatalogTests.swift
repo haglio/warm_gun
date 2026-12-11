@@ -48,17 +48,25 @@ extension CatalogTests {
 
     @Test func aFlickPlaysItsOriginalOrItsEnhancedCopyWhenItHasNoOriginal() {
         let catalog = Catalog(files: [
-            Self.file("items/originals/loops/2D/portrait/AI/origenerator/m/never-enhanced.mp4", id: 1),
             Self.file("items/originals/loops/2D/portrait/non_AI/genaumacher/s/twin.mp4", id: 2),
             Self.file("\(Self.enhancedLoops)/portrait/non_AI/genaumacher/s/twin_topaz.mp4", id: 3),
             Self.file("\(Self.enhancedLoops)/portrait/AI/origenerator/m/only-enhanced_topaz.mp4", id: 4),
             Self.file("items/enhanced/loops/VR/a_projection/AI/origenerator/m/round_topaz.mp4", id: 5),
         ])
         #expect(catalog.videos.map(\.path) == [
-            "items/originals/loops/2D/portrait/AI/origenerator/m/never-enhanced.mp4",
             "items/originals/loops/2D/portrait/non_AI/genaumacher/s/twin.mp4",
             "\(Self.enhancedLoops)/portrait/AI/origenerator/m/only-enhanced_topaz.mp4",
         ])
+    }
+
+    @Test func aGenauItemOrigeneratorMadeAndNeverSentStaysOutAndOneSentPlaysItsOriginal() {
+        let originals = "items/originals/loops/2D/portrait/AI/origenerator/m"
+        let catalog = Catalog(files: [
+            Self.file("\(originals)/never-sent.mp4", id: 1),
+            Self.file("\(originals)/sent.mp4", id: 2),
+            Self.file("\(Self.enhancedLoops)/portrait/AI/origenerator/m/sent_topaz.mp4", id: 3),
+        ])
+        #expect(catalog.videos.map(\.path) == ["\(originals)/sent.mp4"])
     }
 }
 
