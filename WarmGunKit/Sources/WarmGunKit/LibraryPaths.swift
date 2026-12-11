@@ -58,6 +58,10 @@ public enum LibraryPaths {
 
         public var path: String { under(LibraryPaths.itemsFolder) }
 
+        var folder: String {
+            [LibraryPaths.itemsFolder, stage, itemType, presentation].joined(separator: "/")
+        }
+
         public var recordPath: String {
             LibraryPaths.metadataFolder + LibraryPaths.dropExtension(under(""))! + ".json"
         }
