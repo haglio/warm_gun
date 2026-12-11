@@ -69,6 +69,13 @@ extension CatalogTests {
         #expect(catalog.videos.map(\.path) == ["\(originals)/sent.mp4"])
     }
 
+    @Test func whenTheEnhancedGenauFolderCouldNotBeListedOrigeneratorsGenauItemsStillPlay() {
+        let original = "items/originals/loops/2D/portrait/AI/origenerator/m/maybe-sent.mp4"
+        let catalog = Catalog(files: [Self.file(original)], unlisted: ["items/enhanced/loops/2D"])
+        #expect(catalog.videos.map(\.path) == [original])
+        #expect(Catalog(files: [Self.file(original)], unlisted: ["items/enhanced/videos/2D"]).videos.isEmpty)
+    }
+
     @Test func aGenauItemAnythingButOrigeneratorMadePlaysItsOriginalWithNoEnhancedCopy() {
         let original = "items/originals/loops/2D/portrait/non_AI/genaumacher/s/never-enhanced.mp4"
         #expect(Catalog(files: [Self.file(original)]).videos.map(\.path) == [original])

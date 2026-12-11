@@ -81,20 +81,24 @@ public struct Catalog: Codable, Equatable, Sendable {
         self.videos = videos
     }
 
-    public init(files: [LibraryFile]) {
+    public init(files: [LibraryFile], unlisted: Set<String> = []) {
         let filed = files.map { LibraryPaths.filed($0.path) }
         let originals = Self.pairedOriginals(filed, at: LibraryPaths.originals)
         let enhanced = Self.pairedOriginals(filed, at: LibraryPaths.enhanced)
+        func wasSent(_ original: LibraryPaths.Filed) -> Bool {
+            let enhancedFolderUnlisted = unlisted.contains(original.at(stage: LibraryPaths.enhanced).folder)
+            return enhancedFolderUnlisted || enhanced.contains(Self.matched(original.original))
+        }
         videos = zip(files, filed)
-            .filter { $0.1.map { Self.plays($0, originals: originals, enhanced: enhanced) } ?? false }
+            .filter { $0.1.map { Self.plays($0, originals: originals, wasSent: wasSent) } ?? false }
             .map(\.0).compactMap(Video.init(file:))
     }
 
-    private static func plays(_ filed: LibraryPaths.Filed, originals: Set<String>, enhanced: Set<String>) -> Bool {
+    private static func plays(_ filed: LibraryPaths.Filed, originals: Set<String>,
+                              wasSent: (LibraryPaths.Filed) -> Bool) -> Bool {
         guard filed.presentation == LibraryPaths.flat else { return false }
-        let paired = matched(filed.original)
-        if filed.stage == LibraryPaths.originals { return !filed.isEnhancedOnlyOnceSent || enhanced.contains(paired) }
-        return filed.stage == LibraryPaths.enhanced && !originals.contains(paired)
+        if filed.stage == LibraryPaths.originals { return !filed.isEnhancedOnlyOnceSent || wasSent(filed) }
+        return filed.stage == LibraryPaths.enhanced && !originals.contains(matched(filed.original))
     }
 
     private static func pairedOriginals(_ filed: [LibraryPaths.Filed?], at stage: String) -> Set<String> {

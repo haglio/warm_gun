@@ -20,7 +20,8 @@ not alone.
   the library to have one entry, its original when there is one. An
   Origenerator item in Genau's folder never sent to Genau is left out: Evolver enhances one
   only once it is sent, so its original plays only beside an enhanced copy
-  (the owner's decision, 2026-12-11). A catalog path is the item's path from the library root.
+  (the owner's decision, 2026-12-11), unless pCloud failed to list that
+  enhanced folder, when they all stay rather than all vanish. A catalog path is the item's path from the library root.
   A video's shape is the folder it is filed in, and a non-AI video filed
   among `clips` is an excerpt, among `full` a full-length video.
 - **The library is found, never typed.** It is the one folder in the

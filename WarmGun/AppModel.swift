@@ -342,11 +342,16 @@ final class AppModel: ObservableObject {
                                                          recursive: false)
             let folders = LibraryPaths.listedFolders(flicksFolder: stage.flatMap(LibraryPaths.flicksFolder(in:)))
             var files = try await client.listLibrary(path: library + "/" + folders[0]).map { $0.prefixed(folders[0] + "/") }
+            var unlisted: Set<String> = []
             for folder in folders.dropFirst() {
-                files += ((try? await client.listLibrary(path: library + "/" + folder)) ?? []).map { $0.prefixed(folder + "/") }
+                guard let listed = try? await client.listLibrary(path: library + "/" + folder) else {
+                    unlisted.insert(folder)
+                    continue
+                }
+                files += listed.map { $0.prefixed(folder + "/") }
             }
             listedFolders = folders
-            let fresh = Catalog(files: files)
+            let fresh = Catalog(files: files, unlisted: unlisted)
             carryNamesFromBeforeTheLibraryMoved(to: Set(fresh.videos.map(\.path)))
             let changed = fresh != catalog
             catalog = fresh
