@@ -83,17 +83,19 @@ public struct Catalog: Codable, Equatable, Sendable {
 
     public init(files: [LibraryFile]) {
         let filed = files.map { LibraryPaths.filed($0.path) }
-        let enhancedOnes = Set(filed.compactMap { $0 }.filter { $0.stage == LibraryPaths.enhanced }
-            .map { LibraryPaths.dropExtension($0.original.path)!.lowercased() })
-        videos = zip(files, filed).filter { $0.1.map { Self.plays($0, enhancedOnes: enhancedOnes) } ?? false }
+        let originals = Set(filed.compactMap { $0 }.filter { $0.stage == LibraryPaths.originals }
+            .map { Self.matched($0) })
+        videos = zip(files, filed).filter { $0.1.map { Self.plays($0, originals: originals) } ?? false }
             .map(\.0).compactMap(Video.init(file:))
     }
 
-    private static func plays(_ filed: LibraryPaths.Filed, enhancedOnes: Set<String>) -> Bool {
+    private static func plays(_ filed: LibraryPaths.Filed, originals: Set<String>) -> Bool {
         guard filed.presentation == LibraryPaths.flat else { return false }
-        if filed.stage == LibraryPaths.enhanced { return filed.isFlick || !filed.isAI }
-        guard filed.stage == LibraryPaths.originals else { return false }
-        if filed.isAI { return !filed.isFlick }
-        return !enhancedOnes.contains(LibraryPaths.dropExtension(filed.path)!.lowercased())
+        if filed.stage == LibraryPaths.originals { return true }
+        return filed.stage == LibraryPaths.enhanced && !originals.contains(matched(filed.original))
+    }
+
+    private static func matched(_ filed: LibraryPaths.Filed) -> String {
+        LibraryPaths.dropExtension(filed.path)!.lowercased()
     }
 }

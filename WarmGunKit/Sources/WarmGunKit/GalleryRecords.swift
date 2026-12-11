@@ -31,6 +31,6 @@ public struct GalleryRecords: Sendable {
 
     private static func key(forVideo video: String) -> String? {
         guard let filed = LibraryPaths.filed(video), filed.isAI else { return nil }
-        return filed.isFlick ? video : LibraryPaths.enhancedPath(forOriginal: video)
+        return filed.stage == LibraryPaths.enhanced ? video : filed.enhancedTwin.path
     }
 }

@@ -39,6 +39,15 @@ import Testing
         ])
     }
 
+    @Test func anAIOriginalIsKeyedByItsEnhancedCopyAndAnAIEnhancedCopyByItself() {
+        let flickOriginal = "items/originals/loops/2D/portrait/AI/origenerator/m/loop-five.mp4"
+        let lone = "items/enhanced/videos/2D/landscape/AI/origenerator/m/lone_topaz.mp4"
+        #expect(GalleryRecords(videoPaths: [flickOriginal, lone]).videosByKey == [
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-five_topaz.mp4": flickOriginal,
+            lone: lone,
+        ])
+    }
+
     @Test func theSidecarsStillFetchedAreThoseOfTheVideosTheGalleryDoesNotKeep() {
         let gallery = GalleryRecords(videoPaths: Self.mixed)
 

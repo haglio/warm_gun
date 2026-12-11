@@ -123,9 +123,8 @@ extension LibraryPathsTests {
         #expect(LibraryPaths.flicksFolder(in: two) == nil)
     }
 
-    @Test func listsTheOriginalVideosTheNonAIEnhancedCopiesAndBothStagesOfFlicks() {
-        let videos = ["items/originals/videos/2D", "items/enhanced/videos/2D/portrait/non_AI",
-                      "items/enhanced/videos/2D/landscape/non_AI"]
+    @Test func listsBothStagesOfVideosAndOfFlicks() {
+        let videos = ["items/originals/videos/2D", "items/enhanced/videos/2D"]
         #expect(LibraryPaths.listedFolders(flicksFolder: "loops")
                 == videos + ["items/enhanced/loops/2D", "items/originals/loops/2D"])
         #expect(LibraryPaths.listedFolders(flicksFolder: nil) == videos)
