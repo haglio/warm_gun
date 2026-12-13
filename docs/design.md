@@ -40,8 +40,8 @@ not alone.
   how the action buttons came up empty on 2026-11-07.
 - **The AI videos' records come from Origenerator's gallery.** The gallery
   holds the records of the AI videos' enhanced copies and Genau's AI items,
-  and Origenerator copies it into one file at the top of `metadata`,
-  `gallery_records.json`, keyed by each enhanced copy's path from the
+  and Origenerator copies it into one file among Warm Gun's own data,
+  `app_data/warm_gun/gallery_records.json`, keyed by each enhanced copy's path from the
   library root and shaped as a sidecar per video; an AI original takes the
   record of its enhanced copy. Every other video's record is its sidecar,
   `metadata/` followed by the video's path below `items/`, as `.json`. The phone fetches that

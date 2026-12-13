@@ -29,16 +29,15 @@ enum MetadataFetcher {
     }
 
     static func galleryFile(client: PCloudClient, libraryPath: String) async -> LibraryFile? {
-        let root = libraryPath + "/" + LibraryPaths.metadataFolder
         let files: [LibraryFile]
         do {
-            files = try await client.listLibrary(path: root, recursive: false)
+            files = try await client.listLibrary(path: GalleryRecords.folder(inLibrary: libraryPath), recursive: false)
         } catch {
-            log.error("the metadata mirror's top would not list: \(error.localizedDescription)")
+            log.error("Warm Gun's folder in the library would not list: \(error.localizedDescription)")
             return nil
         }
         guard let file = files.first(where: { $0.path == GalleryRecords.fileName }) else {
-            log.notice("no gallery file in the metadata mirror")
+            log.notice("no gallery file in Warm Gun's folder in the library")
             return nil
         }
         return file

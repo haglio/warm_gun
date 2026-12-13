@@ -7,6 +7,10 @@ import Testing
 
     static func file(_ json: String) -> Data { Data(json.utf8) }
 
+    @Test func theGallerysFileIsLookedForAmongWarmGunsOwnDataAndNotAmongTheItemsRecords() {
+        #expect(GalleryRecords.folder(inLibrary: "/alpha/lib") == "/alpha/lib/app_data/warm_gun")
+    }
+
     @Test func anOriginalsRecordIsTheGalleryEntryOfItsEnhancedCopy() throws {
         let gallery = GalleryRecords(videoPaths: [Self.one])
         let records = gallery.records(in: Self.file(#"""
