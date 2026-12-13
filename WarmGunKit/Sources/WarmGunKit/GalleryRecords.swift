@@ -3,6 +3,10 @@ import Foundation
 public struct GalleryRecords: Sendable {
     public static let fileName = "gallery_records.json"
 
+    public static func folder(inLibrary libraryPath: String) -> String {
+        libraryPath + "/app_data/warm_gun"
+    }
+
     public let videosByKey: [String: String]
 
     public init(videoPaths: [String]) {
