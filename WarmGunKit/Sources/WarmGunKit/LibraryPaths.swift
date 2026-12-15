@@ -59,7 +59,7 @@ public enum LibraryPaths {
         public var path: String { under(LibraryPaths.itemsFolder) }
 
         var folder: String {
-            [LibraryPaths.itemsFolder, stage, itemType, presentation].joined(separator: "/")
+            LibraryPaths.listedFolder(stage: stage, itemType: itemType, presentation: presentation)
         }
 
         public var recordPath: String {
@@ -188,9 +188,15 @@ public enum LibraryPaths {
     }
 
     public static func listedFolders(flicksFolder: String?) -> [String] {
-        let videosFolders = [originals, enhanced].map { [itemsFolder, $0, videos, flat] }
-        let flicksFolders = flicksFolder.map { folder in [enhanced, originals].map { [itemsFolder, $0, folder, flat] } } ?? []
-        return (videosFolders + flicksFolders).map { $0.joined(separator: "/") }
+        let videosFolders = [originals, enhanced].map { listedFolder(stage: $0, itemType: videos, presentation: flat) }
+        let flicksFolders = flicksFolder.map { folder in
+            [enhanced, originals].map { listedFolder(stage: $0, itemType: folder, presentation: flat) }
+        } ?? []
+        return videosFolders + flicksFolders
+    }
+
+    private static func listedFolder(stage: String, itemType: String, presentation: String) -> String {
+        [itemsFolder, stage, itemType, presentation].joined(separator: "/")
     }
 
     public static func rekeyedByFileName(_ entries: Set<String>, against current: Set<String>) -> Set<String> {
