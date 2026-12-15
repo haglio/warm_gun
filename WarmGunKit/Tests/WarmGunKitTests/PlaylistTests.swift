@@ -20,7 +20,7 @@ import Testing
 }
 
 extension PlaylistTests {
-    @Test func onlyTheChosenOrientationEverPlays() {
+    @Test func onlyTheChosenShapeEverPlays() {
         var rng = PlaylistSeededRNG(seed: 1)
         let catalog = Catalog(files: [
             Self.file("items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4"),
