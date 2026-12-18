@@ -35,6 +35,10 @@ public struct Video: Codable, Hashable, Identifiable, Sendable {
         case path, fileID, size, modified, duration, videoCodec, width, height, source, stem, geometry
     }
 
+    private enum RetiredKeys: String, CodingKey {
+        case geometry = "orientation"
+    }
+
     public var id: String { path }
     public let path: String
     public let fileID: Int64
@@ -51,6 +55,22 @@ public struct Video: Codable, Hashable, Identifiable, Sendable {
     public var streams: Bool { size > Self.streamThresholdBytes }
 
     private static let streamThresholdBytes: Int64 = 25_000_000
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        path = try c.decode(String.self, forKey: .path)
+        fileID = try c.decode(Int64.self, forKey: .fileID)
+        size = try c.decode(Int64.self, forKey: .size)
+        modified = try c.decode(Date.self, forKey: .modified)
+        duration = try c.decodeIfPresent(Double.self, forKey: .duration)
+        videoCodec = try c.decodeIfPresent(String.self, forKey: .videoCodec)
+        width = try c.decodeIfPresent(Int.self, forKey: .width)
+        height = try c.decodeIfPresent(Int.self, forKey: .height)
+        source = try c.decode(String.self, forKey: .source)
+        stem = try c.decode(String.self, forKey: .stem)
+        geometry = try c.decodeIfPresent(VideoGeometry.self, forKey: .geometry)
+            ?? decoder.container(keyedBy: RetiredKeys.self).decode(VideoGeometry.self, forKey: .geometry)
+    }
 
     init?(file: LibraryFile) {
         guard LibraryPaths.isVideo(file.path), let filed = LibraryPaths.filed(file.path),

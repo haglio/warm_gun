@@ -154,3 +154,13 @@ extension CatalogTests {
         #expect(VideoGeometry.wordsForWhatPlays([]) == nil)
     }
 }
+
+extension CatalogTests {
+    @Test func aCatalogSavedBeforeTheGeometryWordStillLoads() throws {
+        let catalog = Catalog(files: [Self.file("\(Self.originals)/landscape/AI/external_site/beta/three.mp4")])
+        let saved = String(decoding: try JSONEncoder().encode(catalog), as: UTF8.self)
+        let older = Data(saved.replacingOccurrences(of: "\"geometry\"", with: "\"orientation\"").utf8)
+        #expect(saved.contains("\"geometry\""))
+        #expect(try JSONDecoder().decode(Catalog.self, from: older) == catalog)
+    }
+}
