@@ -27,7 +27,7 @@ public enum VideoType: String, Codable, CaseIterable, Sendable {
 }
 
 public struct Filters: Codable, Equatable, Sendable {
-    public var shapes: Set<VideoShape>
+    public var geometries: Set<VideoGeometry>
     public var videos: Bool
     public var flicks: Bool
     public var ai: Bool
@@ -38,10 +38,10 @@ public struct Filters: Codable, Equatable, Sendable {
     public var disabledActions: Set<String>
     public var maxBytes: Int64
 
-    public init(shapes: Set<VideoShape> = [.portrait], videos: Bool = true, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
+    public init(geometries: Set<VideoGeometry> = [.portrait], videos: Bool = true, flicks: Bool = false, ai: Bool = true, nonAI: Bool = true, favoritesOnly: Bool = false,
                 types: Set<VideoType> = VideoType.lengths,
                 latest: Bool = false, disabledActions: Set<String> = [], maxBytes: Int64 = 25_000_000) {
-        self.shapes = shapes
+        self.geometries = geometries
         self.videos = videos
         self.flicks = flicks
         self.ai = ai
@@ -54,17 +54,19 @@ public struct Filters: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case retiredShape = "orientation"
-        case shapes, videos, flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
+        case retiredGeometry = "orientation"
+        case retiredGeometries = "shapes"
+        case geometries, videos, flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
         case disabledActions = "disabledActs"
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Filters()
-        shapes = try c.decodeIfPresent(Set<VideoShape>.self, forKey: .shapes)
-            ?? c.decodeIfPresent(VideoShape.self, forKey: .retiredShape).map { [$0] }
-            ?? defaults.shapes
+        geometries = try c.decodeIfPresent(Set<VideoGeometry>.self, forKey: .geometries)
+            ?? c.decodeIfPresent(Set<VideoGeometry>.self, forKey: .retiredGeometries)
+            ?? c.decodeIfPresent(VideoGeometry.self, forKey: .retiredGeometry).map { [$0] }
+            ?? defaults.geometries
         ai = try c.decodeIfPresent(Bool.self, forKey: .ai) ?? defaults.ai
         nonAI = try c.decodeIfPresent(Bool.self, forKey: .nonAI) ?? defaults.nonAI
         favoritesOnly = try c.decodeIfPresent(Bool.self, forKey: .favoritesOnly) ?? defaults.favoritesOnly
@@ -86,7 +88,7 @@ public struct Filters: Codable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(shapes, forKey: .shapes)
+        try c.encode(geometries, forKey: .geometries)
         try c.encode(videos, forKey: .videos)
         try c.encode(flicks, forKey: .flicks)
         try c.encode(ai, forKey: .ai)
@@ -116,11 +118,11 @@ public enum PlaylistBuilder {
                              trash: Set<String>, weights: WatchWeights,
                              labels: [String: [String]] = [:],
                              recordedTypes: [String: String] = [:],
-                             recordedShapes: [String: VideoShape] = [:],
+                             recordedGeometries: [String: VideoGeometry] = [:],
                              rng: inout some RandomNumberGenerator) -> [String] {
         let videos = catalog.videos.filter {
             survivesFilters($0, options, favoriteKeys, trash, recordedTypes[$0.path],
-                            recordedShapes[$0.path], labels[$0.path] ?? [])
+                            recordedGeometries[$0.path], labels[$0.path] ?? [])
         }
         if options.latest {
             return videos
@@ -133,13 +135,13 @@ public enum PlaylistBuilder {
         return Weighting.weightedShuffle(survivors, weight: weights.weight(for:), rng: &rng)
     }
 
-    public static func playsInShape(_ video: Video, options: Filters, recorded: VideoShape? = nil) -> Bool {
-        options.shapes.contains(recorded ?? video.shape)
+    public static func playsInGeometry(_ video: Video, options: Filters, recorded: VideoGeometry? = nil) -> Bool {
+        options.geometries.contains(recorded ?? video.geometry)
     }
 
     private static func survivesFilters(_ video: Video, _ options: Filters,
                                         _ favoriteKeys: Set<String>, _ trash: Set<String>,
-                                        _ recorded: String?, _ recordedShape: VideoShape?,
+                                        _ recorded: String?, _ recordedGeometry: VideoGeometry?,
                                         _ labels: [String]) -> Bool {
         let type = VideoType.classify(video, recorded: recorded)
         let gated = LibraryPaths.isAIVideo(video.path)
@@ -149,7 +151,7 @@ public enum PlaylistBuilder {
         let ai = LibraryPaths.isAI(video.path)
         return (type == .genauFlick ? options.flicks : options.videos)
             && (ai ? options.ai : options.nonAI)
-            && playsInShape(video, options: options, recorded: recordedShape)
+            && playsInGeometry(video, options: options, recorded: recordedGeometry)
             && !trash.contains(video.path)
             && (!gated || video.size <= options.maxBytes)
             && (!options.favoritesOnly || LibraryPaths.favoriteKey(forVideo: video.path).map(favoriteKeys.contains) == true)

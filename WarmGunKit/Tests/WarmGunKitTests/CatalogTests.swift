@@ -24,7 +24,7 @@ import Testing
         #expect(catalog.videos.map(\.path) == ["\(Self.originals)/portrait/AI/external_site/alpha/one.mp4",
                                               "\(Self.originals)/landscape/AI/external_site/beta/three.MP4",
                                               "\(Self.originals)/portrait/AI/origenerator/a-model/five.mp4"])
-        #expect(catalog.videos[1].shape == .landscape)
+        #expect(catalog.videos[1].geometry == .landscape)
         #expect(catalog.videos[1].source == "beta")
         #expect(catalog.videos[1].stem == "three")
         #expect(catalog.videos[2].source == "origenerator")
@@ -34,16 +34,16 @@ import Testing
 extension CatalogTests {
     static let enhancedLoops = "items/enhanced/loops/2D"
 
-    @Test func aGenauFlickJoinsTheCatalogUnderItsOwnSourceInTheShapeItIsFiledIn() {
+    @Test func aGenauFlickJoinsTheCatalogUnderItsOwnSourceInTheGeometryItIsFiledIn() {
         let catalog = Catalog(files: [
             Self.file("\(Self.enhancedLoops)/landscape/AI/origenerator/m/loop-one_topaz.mp4", id: 1),
             Self.file("\(Self.enhancedLoops)/portrait/non_AI/genaumacher/s/loop-two_topaz.mp4", id: 2),
         ])
         #expect(catalog.videos.count == 2)
         #expect(catalog.videos[0].source == "genau")
-        #expect(catalog.videos[0].shape == .landscape)
+        #expect(catalog.videos[0].geometry == .landscape)
         #expect(catalog.videos[0].stem == "loop-one_topaz")
-        #expect(catalog.videos[1].shape == .portrait)
+        #expect(catalog.videos[1].geometry == .portrait)
     }
 
     @Test func aFlickPlaysItsOriginalOrItsEnhancedCopyWhenItHasNoOriginal() {
@@ -83,13 +83,13 @@ extension CatalogTests {
 }
 
 extension CatalogTests {
-    @Test func nonAIVideosJoinTheCatalogInTheShapeTheyAreFiledIn() {
+    @Test func nonAIVideosJoinTheCatalogInTheGeometryTheyAreFiledIn() {
         let catalog = Catalog(files: [
             Self.file("\(Self.originals)/portrait/non_AI/clips/alpha/tall-one.mp4"),
             Self.file("\(Self.originals)/landscape/non_AI/full/beta/deeper/scene-three.mp4"),
         ])
         #expect(catalog.videos.map(\.source) == ["non_AI", "non_AI"])
-        #expect(catalog.videos.map(\.shape) == [.portrait, .landscape])
+        #expect(catalog.videos.map(\.geometry) == [.portrait, .landscape])
         #expect(catalog.videos[1].stem == "scene-three")
     }
 
@@ -140,17 +140,17 @@ extension CatalogTests {
 }
 
 extension CatalogTests {
-    @Test func eachShapeHasTheWordTheScreenSays() {
-        #expect(VideoShape.portrait.label == "Portrait")
-        #expect(VideoShape.landscape.label == "Landscape")
+    @Test func eachGeometryHasTheWordTheScreenSays() {
+        #expect(VideoGeometry.portrait.label == "Portrait")
+        #expect(VideoGeometry.landscape.label == "Landscape")
     }
 }
 
 extension CatalogTests {
     @Test func theWordsForWhatPlaysNamePortraitBeforeLandscapeAndNothingWhenNeitherIsLit() {
-        #expect(VideoShape.wordsForWhatPlays([.portrait]) == "Portrait")
-        #expect(VideoShape.wordsForWhatPlays([.landscape]) == "Landscape")
-        #expect(VideoShape.wordsForWhatPlays([.landscape, .portrait]) == "Portrait and Landscape")
-        #expect(VideoShape.wordsForWhatPlays([]) == nil)
+        #expect(VideoGeometry.wordsForWhatPlays([.portrait]) == "Portrait")
+        #expect(VideoGeometry.wordsForWhatPlays([.landscape]) == "Landscape")
+        #expect(VideoGeometry.wordsForWhatPlays([.landscape, .portrait]) == "Portrait and Landscape")
+        #expect(VideoGeometry.wordsForWhatPlays([]) == nil)
     }
 }

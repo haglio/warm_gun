@@ -44,16 +44,16 @@ extension VoiceCommandsTests {
         ("ai", .press(.ai)), ("non ai", .press(.nonAI)), ("clips", .press(.length(VideoType.clips))), ("full", .press(.length([.fullLength]))),
         ("all", .loop(.all)), ("loop one", .loop(.single)), ("loop 1", .loop(.single)),
         ("action", .loop(.action)), ("seed", .loop(.seed)),
-        ("portrait", .press(.shape(.portrait))), ("landscape", .press(.shape(.landscape))),
+        ("portrait", .press(.geometry(.portrait))), ("landscape", .press(.geometry(.landscape))),
         ("latest", .latest), ("shuffle", .shuffle),
         ("favorites", .press(.favorites)), ("favorites on", .favorites(true)), ("favorites off", .favorites(false)),
         ("clips only", .lengths(VideoType.clips)), ("full only", .lengths([.fullLength])),
         ("clips and full", .lengths(VideoType.clips.union([.fullLength]))),
         ("full and clips", .lengths(VideoType.clips.union([.fullLength]))),
-        ("portrait only", .shapes([.portrait])), ("only portrait", .shapes([.portrait])),
-        ("landscape only", .shapes([.landscape])), ("only landscape", .shapes([.landscape])),
-        ("portrait and landscape", .shapes([.portrait, .landscape])),
-        ("landscape and portrait", .shapes([.portrait, .landscape])),
+        ("portrait only", .geometries([.portrait])), ("only portrait", .geometries([.portrait])),
+        ("landscape only", .geometries([.landscape])), ("only landscape", .geometries([.landscape])),
+        ("portrait and landscape", .geometries([.portrait, .landscape])),
+        ("landscape and portrait", .geometries([.portrait, .landscape])),
         ("voice off", .voiceOff), ("mic off", .voiceOff),
         ("quit", .quit),
     ]
@@ -72,7 +72,7 @@ extension VoiceCommandsTests {
     @Test func aPhoneCannotQuitSoItHearsNoWordForIt() {
         #expect(Self.onThePhone.command(heard: "quit") == nil)
         #expect(Self.onThePhone.command(heard: "next")?.command == .next)
-        #expect(Self.onThePhone.command(heard: "portrait and landscape")?.command == .shapes([.portrait, .landscape]))
+        #expect(Self.onThePhone.command(heard: "portrait and landscape")?.command == .geometries([.portrait, .landscape]))
     }
 }
 
@@ -120,9 +120,9 @@ extension VoiceCommandsTests {
         #expect(vocabulary.command(heard: "wiggles") == HeardCommand(phrase: "wiggles", command: .press(.flicks)))
     }
 
-    @Test func aPhoneHearsTheWordsOnItsShapeButtonsAsTheMacDoes() {
-        #expect(Self.onThePhone.command(heard: "portrait")?.command == .press(.shape(.portrait)))
-        #expect(Self.onThePhone.command(heard: "landscape")?.command == .press(.shape(.landscape)))
+    @Test func aPhoneHearsTheWordsOnItsGeometryButtonsAsTheMacDoes() {
+        #expect(Self.onThePhone.command(heard: "portrait")?.command == .press(.geometry(.portrait)))
+        #expect(Self.onThePhone.command(heard: "landscape")?.command == .press(.geometry(.landscape)))
     }
 
     @Test func noWordWithAnAIWrittenInItIsMistakenForAnother() {

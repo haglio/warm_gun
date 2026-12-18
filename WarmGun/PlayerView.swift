@@ -150,7 +150,7 @@ private struct ControlsOverlay: View {
                             wordButton("Shuffle", on: orderBinding(latest: false))
                             wordButton("Latest", on: orderBinding(latest: true))
                         }
-                        GridRow { shapeButtons }
+                        GridRow { geometryButtons }
                         GridRow {
                             Color.clear.frame(width: 0, height: 0)
                             wordButton("Favorites", on: filterBinding(\.favoritesOnly))
@@ -160,7 +160,7 @@ private struct ControlsOverlay: View {
                     VStack(alignment: .trailing, spacing: 6) {
                         wordButton("Shuffle", on: orderBinding(latest: false))
                         wordButton("Latest", on: orderBinding(latest: true))
-                        shapeButtons
+                        geometryButtons
                         wordButton("Favorites", on: filterBinding(\.favoritesOnly))
                     }
                 }
@@ -324,9 +324,9 @@ private struct ControlsOverlay: View {
     }
 
     @ViewBuilder
-    private var shapeButtons: some View {
-        capsuleButton("Portrait", selected: filters.shapes.contains(.portrait)) { model.toggleShape(.portrait) }
-        capsuleButton("Landscape", selected: filters.shapes.contains(.landscape)) { model.toggleShape(.landscape) }
+    private var geometryButtons: some View {
+        capsuleButton("Portrait", selected: filters.geometries.contains(.portrait)) { model.toggleGeometry(.portrait) }
+        capsuleButton("Landscape", selected: filters.geometries.contains(.landscape)) { model.toggleGeometry(.landscape) }
     }
 
     private func orderBinding(latest: Bool) -> Binding<Bool> {
@@ -354,9 +354,9 @@ private struct KeyboardShortcuts: View {
                 .keyboardShortcut(.space, modifiers: [])
             Button("Pause") { model.togglePause() }
                 .keyboardShortcut(.escape, modifiers: [])
-            Button("Portrait") { model.toggleShape(.portrait) }
+            Button("Portrait") { model.toggleGeometry(.portrait) }
                 .keyboardShortcut("p", modifiers: [])
-            Button("Landscape") { model.toggleShape(.landscape) }
+            Button("Landscape") { model.toggleGeometry(.landscape) }
                 .keyboardShortcut("l", modifiers: [])
         }
         .unseen()

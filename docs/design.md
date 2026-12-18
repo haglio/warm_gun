@@ -9,7 +9,7 @@ not alone.
 ## What it plays
 
 - **Three kinds of item, one catalog, read from the library's layout.** The
-  library keeps every item under `items/<stage>/<kind>/<2D or VR>/<shape>/<AI
+  library keeps every item under `items/<stage>/<kind>/<2D or VR>/<geometry>/<AI
   or non_AI>/<made by>/<folder>/…` (app_support's `library_layout`). The
   phone plays every 2D item once, as its original wherever the original is
   there, and as its enhanced copy only where it has no original: an enhanced
@@ -22,12 +22,12 @@ not alone.
   only once it is sent, so its original plays only beside an enhanced copy
   (the owner's decision, 2026-12-11), unless pCloud failed to list that
   enhanced folder, when they all stay rather than all vanish. A catalog path is the item's path from the library root.
-  A video's shape is the folder it is filed in, and a non-AI video filed
+  A video's geometry is the folder it is filed in, and a non-AI video filed
   among `clips` is an excerpt, among `full` a full-length video.
 - **The library is found, never typed.** It is the one folder in the
   account holding both `items` and `metadata`, so a folders-only listing
   finds it; a parked copy under an underscore folder loses to the live tree.
-  A launch checks the remembered folder still has that shape and looks again
+  A launch checks the remembered folder still has that geometry and looks again
   when it does not. pCloud refuses a recursive listing of the root (1101), so
   the hunt descends one shallow level at a time from there. Genau's folder
   under each stage is found the same way, as the one that is neither
@@ -140,7 +140,7 @@ not alone.
   login is needed, so the controls have no settings door.
 - **Portrait and Landscape light on their own.** On the phone and the Mac
   alike, Portrait and Landscape buttons between Latest and Favorites, and the
-  P and L keys, each light or unlight that shape, as AI and Non-AI do, so
+  P and L keys, each light or unlight that geometry, as AI and Non-AI do, so
   either library or both play; turning the phone no longer picks one (the
   owner's ruling, 2026-12-09). Each change shows what now plays at the top:
   "Portrait", "Landscape" or "Portrait and Landscape". A Genau flick

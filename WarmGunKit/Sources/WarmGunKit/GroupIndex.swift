@@ -95,7 +95,7 @@ public struct GroupIndex: Sendable, Equatable {
     private var seedKeyByPath: [String: String] = [:]
     private var actionByPath: [String: String] = [:]
     private var typeByPath: [String: String] = [:]
-    public private(set) var shapesByPath: [String: VideoShape] = [:]
+    public private(set) var geometriesByPath: [String: VideoGeometry] = [:]
     public private(set) var labelsByPath: [String: [String]] = [:]
     public private(set) var labelNames: [String] = []
     private var actionVideosByKey: [String: [String]] = [:]
@@ -111,7 +111,7 @@ public struct GroupIndex: Sendable, Equatable {
         for (path, sidecar) in sidecars {
             actionByPath[path] = Self.normText(sidecar.actionsText)
             typeByPath[path] = sidecar.video?["type"] ?? ""
-            shapesByPath[path] = (sidecar.video?["geometry"] ?? sidecar.video?["orientation"]).flatMap(VideoShape.init(rawValue:))
+            geometriesByPath[path] = (sidecar.video?["geometry"] ?? sidecar.video?["orientation"]).flatMap(VideoGeometry.init(rawValue:))
             if !sidecar.labels.isEmpty { labelsByPath[path] = sidecar.labels }
             if let key = Self.actionGroupKey(sidecar) {
                 actionKeyByPath[path] = key

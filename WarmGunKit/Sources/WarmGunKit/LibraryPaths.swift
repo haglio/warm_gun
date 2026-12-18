@@ -1,12 +1,12 @@
 import Foundation
 
-public enum VideoShape: String, Codable, CaseIterable, Sendable {
+public enum VideoGeometry: String, Codable, CaseIterable, Sendable {
     case portrait
     case landscape
 
     public var label: String { rawValue.capitalized }
 
-    public static func wordsForWhatPlays(_ lit: Set<VideoShape>) -> String? {
+    public static func wordsForWhatPlays(_ lit: Set<VideoGeometry>) -> String? {
         let labels = allCases.filter(lit.contains).map(\.label)
         return labels.isEmpty ? nil : labels.joined(separator: " and ")
     }
@@ -29,7 +29,7 @@ public enum LibraryPaths {
         public let stage: String
         public let itemType: String
         public let presentation: String
-        public let geometry: String
+        public let geometryFolder: String
         public let intelligence: String
         public let category: String
         public let subcategory: String
@@ -54,7 +54,7 @@ public enum LibraryPaths {
             return category == LibraryPaths.externalSite ? subcategory : LibraryPaths.origenerator
         }
 
-        public var shape: VideoShape? { VideoShape(rawValue: geometry) }
+        public var geometry: VideoGeometry? { VideoGeometry(rawValue: geometryFolder) }
 
         public var path: String { under(LibraryPaths.itemsFolder) }
 
@@ -76,13 +76,13 @@ public enum LibraryPaths {
         }
 
         func at(stage: String, name: String? = nil) -> Filed {
-            Filed(stage: stage, itemType: itemType, presentation: presentation, geometry: geometry,
+            Filed(stage: stage, itemType: itemType, presentation: presentation, geometryFolder: geometryFolder,
                   intelligence: intelligence, category: category, subcategory: subcategory,
                   inside: inside.dropLast() + [name ?? self.name])
         }
 
         private func under(_ tree: String) -> String {
-            ([tree, stage, itemType, presentation, geometry, intelligence, category, subcategory] + inside)
+            ([tree, stage, itemType, presentation, geometryFolder, intelligence, category, subcategory] + inside)
                 .joined(separator: "/")
         }
     }
@@ -97,7 +97,7 @@ public enum LibraryPaths {
         guard parts.count > foldersAPlaceHolds + 1, parts[0] == itemsFolder,
               !parts.contains(where: \.isEmpty), dropExtension(parts[parts.count - 1]) != nil else { return nil }
         let place = parts[1...foldersAPlaceHolds]
-        return Filed(stage: place[1], itemType: place[2], presentation: place[3], geometry: place[4],
+        return Filed(stage: place[1], itemType: place[2], presentation: place[3], geometryFolder: place[4],
                      intelligence: place[5], category: place[6], subcategory: place[7],
                      inside: Array(parts[(foldersAPlaceHolds + 1)...]))
     }

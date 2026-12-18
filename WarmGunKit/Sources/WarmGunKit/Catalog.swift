@@ -32,8 +32,7 @@ public extension LibraryFile {
 
 public struct Video: Codable, Hashable, Identifiable, Sendable {
     private enum CodingKeys: String, CodingKey {
-        case path, fileID, size, modified, duration, videoCodec, width, height, source, stem
-        case shape = "orientation"
+        case path, fileID, size, modified, duration, videoCodec, width, height, source, stem, geometry
     }
 
     public var id: String { path }
@@ -46,7 +45,7 @@ public struct Video: Codable, Hashable, Identifiable, Sendable {
     public let width: Int?
     public let height: Int?
     public let source: String
-    public let shape: VideoShape
+    public let geometry: VideoGeometry
     public let stem: String
 
     public var streams: Bool { size > Self.streamThresholdBytes }
@@ -55,9 +54,9 @@ public struct Video: Codable, Hashable, Identifiable, Sendable {
 
     init?(file: LibraryFile) {
         guard LibraryPaths.isVideo(file.path), let filed = LibraryPaths.filed(file.path),
-              let shape = filed.shape else { return nil }
+              let geometry = filed.geometry else { return nil }
         source = filed.source
-        self.shape = shape
+        self.geometry = geometry
         stem = filed.stem
         path = file.path
         fileID = file.fileID

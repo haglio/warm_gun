@@ -4,7 +4,7 @@ public enum ToggledButton: Equatable, Sendable {
     case videos, flicks, ai, nonAI, favorites
     case action(String)
     case length(Set<VideoType>)
-    case shape(VideoShape)
+    case geometry(VideoGeometry)
 }
 
 public enum VoiceCommand: Equatable, Sendable {
@@ -17,7 +17,7 @@ public enum VoiceCommand: Equatable, Sendable {
     case latest, shuffle
     case favorites(Bool)
     case lengths(Set<VideoType>)
-    case shapes(Set<VideoShape>)
+    case geometries(Set<VideoGeometry>)
     case voiceOff, quit
 }
 
@@ -90,11 +90,11 @@ public struct VoiceVocabulary: Sendable {
         say(.lengths([.fullLength]), "full only")
         say(.lengths(VideoType.clips.union([.fullLength])), "clips and full", "full and clips")
         say(.voiceOff, "voice off", "mic off")
-        say(.press(.shape(.portrait)), "portrait")
-        say(.press(.shape(.landscape)), "landscape")
-        say(.shapes([.portrait]), "portrait only", "only portrait")
-        say(.shapes([.landscape]), "landscape only", "only landscape")
-        say(.shapes([.portrait, .landscape]), "portrait and landscape", "landscape and portrait")
+        say(.press(.geometry(.portrait)), "portrait")
+        say(.press(.geometry(.landscape)), "landscape")
+        say(.geometries([.portrait]), "portrait only", "only portrait")
+        say(.geometries([.landscape]), "landscape only", "only landscape")
+        say(.geometries([.portrait, .landscape]), "portrait and landscape", "landscape and portrait")
         if quits { say(.quit, "quit") }
         self.phrases = phrases
         byLetters = Dictionary(phrases.map { (Self.letters(of: $0.key), HeardCommand(phrase: $0.key, command: $0.value)) },

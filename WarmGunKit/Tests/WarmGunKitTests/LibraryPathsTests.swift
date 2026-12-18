@@ -106,7 +106,7 @@ extension LibraryPathsTests {
 }
 
 extension LibraryPathsTests {
-    @Test func findsGenausFlicksByTheShapeOfTheirFolderWhateverItIsCalled() {
+    @Test func findsGenausFlicksByTheGeometryOfTheirFolderWhateverItIsCalled() {
         func stage(holdingFlicksIn name: String) -> PCloudEntry {
             Self.folder("enhanced", [Self.folder("images"), Self.folder(name), Self.folder("videos")])
         }
@@ -115,7 +115,7 @@ extension LibraryPathsTests {
         #expect(LibraryPaths.flicksFolder(in: stage(holdingFlicksIn: "flicks")) == "flicks")
     }
 
-    @Test func findsNoFlicksWhereNoFolderOrMoreThanOneHasTheirShape() {
+    @Test func findsNoFlicksWhereNoFolderOrMoreThanOneHasTheirGeometry() {
         let none = Self.folder("enhanced", [Self.folder("images"), Self.folder("videos")])
         let two = Self.folder("enhanced", [Self.folder("alpha"), Self.folder("beta"), Self.folder("videos")])
 

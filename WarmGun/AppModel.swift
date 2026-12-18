@@ -440,11 +440,11 @@ final class AppModel: ObservableObject {
     private static let sidecarsPerSave = 100
 
     private func adoptAndSave(_ grown: SidecarCorpus) {
-        let shapesBefore = groupIndex.shapesByPath
+        let geometriesBefore = groupIndex.geometriesByPath
         adopt(grown)
         if session.playlist.isEmpty {
             rebuild(startAtTop: true)
-        } else if groupIndex.shapesByPath != shapesBefore {
+        } else if groupIndex.geometriesByPath != geometriesBefore {
             rebuild(startAtTop: false)
         }
         try? JSONEncoder().encode(corpus).write(to: sidecarsURL, options: .atomic)
@@ -503,7 +503,7 @@ final class AppModel: ObservableObject {
                               weights: weights,
                               labels: groupIndex.labelsByPath,
                               recordedTypes: groupIndex.typesByPath,
-                              recordedShapes: groupIndex.shapesByPath, rng: &rng)
+                              recordedGeometries: groupIndex.geometriesByPath, rng: &rng)
     }
 
     func tap(_ action: TapAction) {
@@ -744,11 +744,11 @@ final class AppModel: ObservableObject {
         case .play:
             if paused { togglePause() }
             return true
-        case .shapes(let lit):
+        case .geometries(let lit):
             light(lit)
             return true
-        case .press(.shape(let shape)):
-            toggleShape(shape)
+        case .press(.geometry(let geometry)):
+            toggleGeometry(geometry)
             return true
         case .voiceOff:
             stopListening()
@@ -796,11 +796,11 @@ final class AppModel: ObservableObject {
     }
 
     private func rebuildIfStale() -> Bool {
-        switch session.resumption(currentFits: session.current.map(playsInShape) ?? true) {
+        switch session.resumption(currentFits: session.current.map(playsInGeometry) ?? true) {
         case .startFromTop: rebuild(startAtTop: true)
         case .rebuildAroundCurrent: rebuild(startAtTop: false)
         case .keep:
-            let fitting = session.playlist.filter(playsInShape)
+            let fitting = session.playlist.filter(playsInGeometry)
             guard fitting.count != session.playlist.count else { return false }
             session.replacePlaylist(fitting)
             sync()
@@ -808,27 +808,27 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    private func playsInShape(_ path: String) -> Bool {
+    private func playsInGeometry(_ path: String) -> Bool {
         guard let video = videosByPath[path] else { return true }
-        return PlaylistBuilder.playsInShape(video, options: settings.filters,
-                                            recorded: groupIndex.shapesByPath[path])
+        return PlaylistBuilder.playsInGeometry(video, options: settings.filters,
+                                               recorded: groupIndex.geometriesByPath[path])
     }
 
-    func toggleShape(_ shape: VideoShape) {
-        var lit = settings.filters.shapes
-        if lit.remove(shape) == nil { lit.insert(shape) }
+    func toggleGeometry(_ geometry: VideoGeometry) {
+        var lit = settings.filters.geometries
+        if lit.remove(geometry) == nil { lit.insert(geometry) }
         light(lit)
     }
 
-    private func light(_ shapes: Set<VideoShape>) {
+    private func light(_ geometries: Set<VideoGeometry>) {
         var ending: String?
-        if settings.filters.shapes != shapes {
+        if settings.filters.geometries != geometries {
             ending = LoopCycle.message(leaving: loopMode, for: .all)
             var filters = settings.filters
-            filters.shapes = shapes
+            filters.geometries = geometries
             update(filters: filters)
         }
-        let words = [VideoShape.wordsForWhatPlays(shapes), ending].compactMap { $0 }
+        let words = [VideoGeometry.wordsForWhatPlays(geometries), ending].compactMap { $0 }
         if !words.isEmpty { flash(words.joined(separator: " — "), favorite: false) }
     }
 
