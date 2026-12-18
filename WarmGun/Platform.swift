@@ -57,9 +57,9 @@ enum Platform {
     }
 
     #if os(iOS)
-    static let defaultShape = VideoShape.portrait
+    static let defaultGeometry = VideoGeometry.portrait
     #else
-    static let defaultShape = VideoShape.landscape
+    static let defaultGeometry = VideoGeometry.landscape
     #endif
 
     #if os(iOS)
