@@ -182,10 +182,11 @@ extension GroupIndexTests {
 }
 
 extension GroupIndexTests {
-    @Test func aRecordedGeometryIsTheVideosGeometryUnderEitherWordItIsRecordedByAndAnyOtherAnswerIsNone() {
+    @Test func aRecordedGeometryIsTheVideosGeometryAndAnyOtherAnswerIsNone() {
         let index = GroupIndex(sidecars: [
             "items/enhanced/loops/2D/portrait/AI/origenerator/m/wide.mp4": Sidecar(video: ["geometry": "landscape"], sourceImage: nil),
-            "items/enhanced/loops/2D/portrait/AI/origenerator/m/tall.mp4": Sidecar(video: ["orientation": "portrait"], sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/tall.mp4": Sidecar(video: ["geometry": "portrait"], sourceImage: nil),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/before.mp4": Sidecar(video: ["orientation": "portrait"], sourceImage: nil),
             "items/enhanced/loops/2D/portrait/AI/origenerator/m/odd.mp4": Sidecar(video: ["geometry": "square"], sourceImage: nil),
             "items/enhanced/loops/2D/portrait/AI/origenerator/m/bare.mp4": Sidecar(video: nil, sourceImage: nil),
         ])

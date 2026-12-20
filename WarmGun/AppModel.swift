@@ -106,6 +106,7 @@ final class AppModel: ObservableObject {
         self.stateDirectory = stateDirectory
         self.cache = cache ?? VideoCache(directory: VideoCache.defaultDirectory)
         settings = Settings.load()
+        settings.save()
         loopMode = settings.loopVideo ? .single : .all
         try? FileManager.default.createDirectory(at: stateDirectory, withIntermediateDirectories: true)
         engine.onAdvanced = { [weak self] url in self?.advanced(to: url) }
@@ -1218,6 +1219,7 @@ final class AppModel: ObservableObject {
         if let data = try? Data(contentsOf: catalogURL), let saved = try? JSONDecoder().decode(Catalog.self, from: data) {
             catalog = saved
             videosByPath = Dictionary(uniqueKeysWithValues: saved.videos.map { ($0.path, $0) })
+            persistCatalog()
         }
         restoreSession()
         foldSavedCorpusIntoRestoredFavorites()
