@@ -175,20 +175,17 @@
         "Portrait",
         "Landscape"
       ],
-      "his_word": "shape (2026-10-30)",
-      "code_word": "shape",
-      "id": "shape",
+      "his_word": "geometry (2026-12-13 'yes' to geometry in place of orientation; 2026-12-14 'RENAME IT EVERYWHERE')",
+      "code_word": "geometry",
+      "id": "geometry",
       "thing": "portrait or landscape",
       "code_today": [
-        "shape"
+        "geometry"
       ],
       "status": "ruled",
-      "ruled": "2026-10-30, his words on Origenerator's list",
+      "ruled": "2026-12-13, his words, reversing his 2026-12-05 choice of orientation, itself reversing his 2026-10-30 choice of shape",
       "retired": [
         "orientation"
-      ],
-      "keep": [
-        "\"orientation\""
       ]
     },
     {

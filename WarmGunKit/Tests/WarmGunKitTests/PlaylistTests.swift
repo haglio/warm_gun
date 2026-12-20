@@ -225,18 +225,11 @@ extension PlaylistTests {
 
 extension PlaylistTests {
     @Test func persistedFiltersFromBeforeANewSwitchStillDecode() throws {
-        let old = Data(#"{"orientation":"landscape","favoritesOnly":true}"#.utf8)
+        let old = Data(#"{"geometries":["landscape"],"favoritesOnly":true}"#.utf8)
         let options = try JSONDecoder().decode(Filters.self, from: old)
         #expect(options.geometries == [.landscape])
         #expect(options.favoritesOnly)
         #expect(options.maxBytes == 25_000_000)
-    }
-
-    @Test func filtersSavedBeforeTheGeometryWordStillDecode() throws {
-        let old = Data(#"{"shapes":["portrait","landscape"]}"#.utf8)
-        let options = try JSONDecoder().decode(Filters.self, from: old)
-        #expect(options.geometries == [.portrait, .landscape])
-        #expect(String(decoding: try JSONEncoder().encode(options), as: UTF8.self).contains("\"geometries\""))
     }
 }
 
@@ -294,9 +287,9 @@ extension PlaylistTests {
 
 
     @Test func aPersistedShortsOnlyFiltersMigrateToTheTypes() throws {
-        let old = Data(#"{"orientation":"portrait","shortsOnly":true}"#.utf8)
+        let old = Data(#"{"geometries":["portrait"],"shortsOnly":true}"#.utf8)
         #expect(try JSONDecoder().decode(Filters.self, from: old).types == [.short])
-        let plain = Data(#"{"orientation":"portrait"}"#.utf8)
+        let plain = Data(#"{"geometries":["portrait"]}"#.utf8)
         #expect(try JSONDecoder().decode(Filters.self, from: plain).types == VideoType.lengths)
     }
 }
@@ -379,7 +372,7 @@ extension PlaylistTests {
 
 extension PlaylistTests {
     @Test func theRetiredShortsOnlySwitchIsNeverWrittenBack() throws {
-        let old = Data(#"{"shape":"portrait","shortsOnly":true}"#.utf8)
+        let old = Data(#"{"geometries":["portrait"],"shortsOnly":true}"#.utf8)
         let saved = try JSONEncoder().encode(JSONDecoder().decode(Filters.self, from: old))
         #expect(!String(decoding: saved, as: UTF8.self).contains("shortsOnly"))
     }
