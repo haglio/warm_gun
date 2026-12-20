@@ -54,8 +54,6 @@ public struct Filters: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case retiredGeometry = "orientation"
-        case retiredGeometries = "shapes"
         case geometries, videos, flicks, ai, nonAI, favoritesOnly, types, shortsOnly, latest, maxBytes
         case disabledActions = "disabledActs"
     }
@@ -64,8 +62,6 @@ public struct Filters: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Filters()
         geometries = try c.decodeIfPresent(Set<VideoGeometry>.self, forKey: .geometries)
-            ?? c.decodeIfPresent(Set<VideoGeometry>.self, forKey: .retiredGeometries)
-            ?? c.decodeIfPresent(VideoGeometry.self, forKey: .retiredGeometry).map { [$0] }
             ?? defaults.geometries
         ai = try c.decodeIfPresent(Bool.self, forKey: .ai) ?? defaults.ai
         nonAI = try c.decodeIfPresent(Bool.self, forKey: .nonAI) ?? defaults.nonAI
