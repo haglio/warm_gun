@@ -229,7 +229,8 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   videos the catalog has, however long the record of one that left is kept. A
   group loop re-seats the
   playlist with the video on screen first, which never restarts; a group of
-  one is no loop, so its stop is grayed out, and on the Mac E steps the four
+  one is no loop, so its stop is grayed out; nothing that arrives from pCloud
+  ends a loop but the group shrinking to one, which says "Loop off"; and on the Mac E steps the four
   clockwise round the control, passing a group stop with nothing to loop.
   Fun Time's E walks three stops with no 1; the owner ruled on 2026-10-16
   that these four are right and Fun Time's cycle is the one to change.
