@@ -2,6 +2,12 @@ import Foundation
 import Testing
 @testable import WarmGunKit
 
+extension GroupIndex {
+    init(sidecars: [String: Sidecar]) {
+        self.init(videos: Set(sidecars.keys), sidecars: sidecars)
+    }
+}
+
 @Suite struct GroupIndexTests {
     static func sidecar(action: String? = "alpha", prompt: String? = "a scene",
                         videoSeed: String? = "111", image: Bool = false,
@@ -35,8 +41,6 @@ import Testing
                 == ["items/originals/videos/2D/portrait/AI/external_site/a/one.mp4", "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"])
         #expect(index.actionVideos(of: "items/originals/videos/2D/portrait/AI/external_site/a/three.mp4")
                 == ["items/originals/videos/2D/portrait/AI/external_site/a/three.mp4"])
-        #expect(!index.isEmpty)
-        #expect(GroupIndex(sidecars: [:]).isEmpty)
     }
 
     @Test func seedFamiliesHoldTheActionFixedAndLetTheSeedVary() {
@@ -191,5 +195,19 @@ extension GroupIndexTests {
         ])
         #expect(index.geometriesByPath == ["items/enhanced/loops/2D/portrait/AI/origenerator/m/wide.mp4": .landscape,
                                        "items/enhanced/loops/2D/portrait/AI/origenerator/m/tall.mp4": .portrait])
+    }
+}
+
+extension GroupIndexTests {
+    @Test func aVideoThatLeftTheLibraryIsInNoGroupHoweverLongItsRecordIsKept() {
+        let one = "items/originals/videos/2D/portrait/AI/external_site/a/one.mp4"
+        let gone = "items/originals/videos/2D/portrait/AI/external_site/a/two.mp4"
+        let index = GroupIndex(videos: [one], sidecars: [
+            one: Sidecar(video: Self.sidecar(action: "alpha").video, labels: ["Alpha"], sourceImage: nil),
+            gone: Sidecar(video: Self.sidecar(action: "beta").video, labels: ["Beta"], sourceImage: nil),
+        ])
+        #expect(!index.canLoop(.action, from: one))
+        #expect(index.actionVideos(of: one) == [one])
+        #expect(index.labelNames == ["Alpha"])
     }
 }

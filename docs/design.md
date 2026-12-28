@@ -225,7 +225,9 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   repeating until tapped (Warm Gun's own); and the desktop's group loops,
   Seed (the video's action done by its other subjects) and Action (its subject
   doing other actions), grouped over the videos' records exactly as
-  `fun_time/media_metadata.py` groups them. A group loop re-seats the
+  `fun_time/media_metadata.py` groups them. A group holds only
+  videos the catalog has, however long the record of one that left is kept. A
+  group loop re-seats the
   playlist with the video on screen first, which never restarts; a group of
   one is no loop, so its stop is grayed out, and on the Mac E steps the four
   clockwise round the control, passing a group stop with nothing to loop.

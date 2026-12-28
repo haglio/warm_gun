@@ -105,10 +105,8 @@ public struct GroupIndex: Sendable, Equatable {
         typeByPath.filter { !$0.value.isEmpty }
     }
 
-    public var isEmpty: Bool { actionByPath.isEmpty }
-
-    public init(sidecars: [String: Sidecar]) {
-        for (path, sidecar) in sidecars {
+    public init(videos: Set<String>, sidecars: [String: Sidecar]) {
+        for (path, sidecar) in sidecars where videos.contains(path) {
             actionByPath[path] = Self.normText(sidecar.actionsText)
             typeByPath[path] = sidecar.video?["type"] ?? ""
             geometriesByPath[path] = sidecar.video?["geometry"].flatMap(VideoGeometry.init(rawValue:))
