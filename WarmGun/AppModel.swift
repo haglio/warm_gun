@@ -40,6 +40,7 @@ final class AppModel: ObservableObject {
     private let libraryLooks = OneAtATime()
     private let recordLooks = OneAtATime()
     private let cloudSyncs = OneAtATime()
+    private var arrivals = Arrivals()
     private var recordAttempts = 0
     private var recordRetry: Task<Void, Never>?
     private var listedFolders: [String] = []
@@ -362,6 +363,7 @@ final class AppModel: ObservableObject {
             let fresh = Catalog(files: files, unlisted: unlisted)
             carryNamesFromBeforeTheLibraryMoved(to: Set(fresh.videos.map(\.path)))
             let changed = fresh != catalog
+            arrivals.look(from: catalog, to: fresh)
             catalog = fresh
             videosByPath = Dictionary(uniqueKeysWithValues: fresh.videos.map { ($0.path, $0) })
             if changed {
@@ -407,7 +409,12 @@ final class AppModel: ObservableObject {
 
     private func lookForRecords() {
         recordRetry?.cancel()
-        Task { await recordLooks.run { await fetchRecords() } }
+        Task {
+            await recordLooks.run {
+                await fetchRecords()
+                putTheArrivalsNext()
+            }
+        }
     }
 
     private func fetchRecords() async {
@@ -459,6 +466,13 @@ final class AppModel: ObservableObject {
             MetadataFetcher.log.error("\(missed) sidecars would not download")
             retryMetadataLater()
         }
+    }
+
+    private func putTheArrivalsNext() {
+        let arrived = arrivals.take(latest: settings.filters.latest, looping: loopMode)
+        guard !arrived.isEmpty else { return }
+        session.putNext(build(Catalog(videos: arrived), leavingOut: trash))
+        sync()
     }
 
     private static let sidecarsPerSave = 100
@@ -927,7 +941,10 @@ final class AppModel: ObservableObject {
         let ending = LoopCycle.message(leaving: loopMode, for: .all)
         if ending != nil { loopMode = .all }
         rebuild(startAtTop: orderChanged)
-        if let ending { flash(ending, favorite: false) }
+        if let ending {
+            putTheArrivalsNext()
+            flash(ending, favorite: false)
+        }
     }
 
     func setLoop(_ mode: LoopMode) {
@@ -938,6 +955,7 @@ final class AppModel: ObservableObject {
             settings.loopVideo = mode == .single
             if let ending {
                 rebuild(startAtTop: false)
+                putTheArrivalsNext()
                 flash(ending, favorite: false)
             } else {
                 sync()

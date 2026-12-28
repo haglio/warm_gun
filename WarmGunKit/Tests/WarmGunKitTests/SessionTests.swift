@@ -258,3 +258,30 @@ extension SessionTests {
         #expect(pastTheEnd.current == Self.three[0])
     }
 }
+
+extension SessionTests {
+    static let newcomers = ["items/originals/videos/2D/portrait/AI/external_site/gamma/video-four.mp4",
+                            "items/originals/videos/2D/portrait/AI/external_site/gamma/video-five.mp4"]
+
+    @Test func newcomersPutNextPlayInTheirOrderStraightAfterTheVideoOnScreen() {
+        var session = Session(playlist: Self.three, index: 1)
+        session.setLocked(true)
+        session.putNext(Self.newcomers)
+        #expect(session.playlist == [Self.three[0], Self.three[1]] + Self.newcomers + [Self.three[2]])
+        #expect(session.current == Self.three[1])
+        #expect(session.locked)
+    }
+
+    @Test func aVideoAlreadyInTheRunMovesUpAndTheOneOnScreenStaysWhereItIs() {
+        var session = Session(playlist: Self.three, index: 1)
+        session.putNext([Self.three[0], Self.three[1]])
+        #expect(session.playlist == [Self.three[1], Self.three[0], Self.three[2]])
+        #expect(session.current == Self.three[1])
+    }
+
+    @Test func nothingIsPutNextInARunThatIsEmpty() {
+        var session = Session(playlist: [])
+        session.putNext(Self.newcomers)
+        #expect(session.playlist.isEmpty)
+    }
+}
