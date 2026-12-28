@@ -198,7 +198,7 @@ private struct ControlsOverlay: View {
             }
             .help("Voice")
             .offset(y: landscape ? -64 : -74)
-            if let name = model.showing.flatMap(LibraryPaths.filename(ofVideo:)) {
+            if let name = model.nameShown {
                 Text(name)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.white.opacity(0.9))

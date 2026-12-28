@@ -34,7 +34,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var loopMode: LoopMode = .all
     @Published private(set) var trashedEmpty = false
 
-    @Published private var groupIndex = GroupIndex(videos: [], sidecars: [:])
+    @Published private var groupIndex = GroupIndex(videos: [], sidecars: [:], filed: nil)
+    @Published private var namesAndGroups: VideoNamesAndGroups?
     private var weights = WatchWeights()
     private var corpus = SidecarCorpus()
     private let libraryLooks = OneAtATime()
@@ -425,16 +426,23 @@ final class AppModel: ObservableObject {
         let videoPaths = catalog.videos.map(\.path)
         var missed = 0
         let gallery = GalleryRecords(videoPaths: videoPaths)
-        let galleryFile = await MetadataFetcher.galleryFile(client: client, libraryPath: libraryPath)
-        if let galleryFile, corpus.galleryIsStale(galleryFile, reading: gallery) {
-            MetadataFetcher.log.notice("the gallery file is written since it was kept: fetching it")
-            if let file = await MetadataFetcher.fetch(client: client, files: [galleryFile])[galleryFile.path] {
-                var grown = corpus
+        let ours = await MetadataFetcher.warmGunsOwnFiles(client: client, libraryPath: libraryPath)
+        let galleryFile = ours.first { $0.path == GalleryRecords.fileName }
+        let namesFile = ours.first { $0.path == VideoNamesAndGroups.fileName }
+        let wanted = [galleryFile.flatMap { corpus.galleryIsStale($0, reading: gallery) ? $0 : nil },
+                      namesFile.flatMap { corpus.namesAndGroupsAreStale($0) ? $0 : nil }].compactMap { $0 }
+        MetadataFetcher.log.notice("Warm Gun's own files in the library: \(ours.count) there, \(wanted.count) to fetch")
+        let fetched = await MetadataFetcher.fetch(client: client, files: wanted)
+        missed += wanted.count - fetched.count
+        if !fetched.isEmpty {
+            var grown = corpus
+            if let galleryFile, let file = fetched[galleryFile.path] {
                 grown.keepGallery(file, read: gallery, written: galleryFile.modified)
-                adoptAndSave(grown)
-            } else {
-                missed += 1
             }
+            if let namesFile, let file = fetched[namesFile.path] {
+                grown.keepNamesAndGroups(file, written: namesFile.modified)
+            }
+            adoptAndSave(grown)
         }
         let branches = await MetadataFetcher.survey(client: client, libraryPath: libraryPath,
                                                   listedFolders: folders,
@@ -503,7 +511,8 @@ final class AppModel: ObservableObject {
     private func adopt(_ corpus: SidecarCorpus) {
         self.corpus = corpus
         let sidecars = corpus.sidecars
-        groupIndex = GroupIndex(videos: Set(videosByPath.keys), sidecars: sidecars)
+        namesAndGroups = corpus.namesAndGroups
+        groupIndex = GroupIndex(videos: Set(videosByPath.keys), sidecars: sidecars, filed: namesAndGroups)
         weights = WatchWeights(sidecars: sidecars)
         let flagged = Set(sidecars.filter(\.value.favorite).keys.compactMap(LibraryPaths.favoriteKey(forVideo:)))
         let before = favorites
@@ -979,6 +988,10 @@ final class AppModel: ObservableObject {
 
     func sayWhyGrayed(_ group: LoopMode) {
         flash(LoopCycle.noneForThisOne(group), favorite: false)
+    }
+
+    var nameShown: String? {
+        showing.flatMap { namesAndGroups?.name(of: $0) ?? LibraryPaths.filename(ofVideo: $0) }
     }
 
     var labelNames: [String] { groupIndex.labelNames }

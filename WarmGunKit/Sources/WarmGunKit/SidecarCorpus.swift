@@ -5,6 +5,8 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     private var written: [String: Date]
     private var galleryWritten: Date?
     private var galleryRead: Set<String> = []
+    private var namesFile: Data?
+    private var namesWritten: Date?
 
     public init() {
         records = [:]
@@ -12,7 +14,7 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case records, written, galleryWritten, galleryRead
+        case records, written, galleryWritten, galleryRead, namesFile, namesWritten
     }
 
     public init(from decoder: Decoder) throws {
@@ -21,6 +23,8 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
         written = try c.decodeIfPresent([String: Date].self, forKey: .written) ?? [:]
         galleryWritten = try c.decodeIfPresent(Date.self, forKey: .galleryWritten)
         galleryRead = try c.decodeIfPresent(Set<String>.self, forKey: .galleryRead) ?? []
+        namesFile = try c.decodeIfPresent(Data.self, forKey: .namesFile)
+        namesWritten = try c.decodeIfPresent(Date.self, forKey: .namesWritten)
     }
 
     public var sidecars: [String: Sidecar] {
@@ -48,6 +52,17 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     public func galleryIsStale(_ listed: LibraryFile, reading gallery: GalleryRecords) -> Bool {
         guard let galleryWritten, gallery.videos.isSubset(of: galleryRead) else { return true }
         return listed.modified > galleryWritten
+    }
+
+    public var namesAndGroups: VideoNamesAndGroups? { namesFile.flatMap(VideoNamesAndGroups.init(file:)) }
+
+    public mutating func keepNamesAndGroups(_ file: Data, written when: Date) {
+        namesFile = file
+        namesWritten = when
+    }
+
+    public func namesAndGroupsAreStale(_ listed: LibraryFile) -> Bool {
+        namesWritten.map { listed.modified > $0 } ?? true
     }
 
     public func stale(in branch: SurveyedBranch) -> [LibraryFile] {
