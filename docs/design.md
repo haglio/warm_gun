@@ -192,7 +192,9 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
 - **Next and previous** step the playlist and wrap; previous is the list
   neighbor, not a history stack. Any navigation releases a lock.
 - **Lock** toggles. Locking repeats the video, makes it a favorite and counts
-  a `lock` event; unlocking moves on and never unfavorites.
+  a `lock` event; unlocking moves on and never unfavorites. "Locked" shows
+  for a moment, and nothing over the video goes on saying so (the owner's
+  ruling, 2026-12-28); the Lock button is lit while it holds.
 - **Trash** is the two-step demotion. A favorite only loses its star and
   the run moves on ("Unfavorited"). Anything else leaves the run, and its
   enhanced copy, and that copy's record where it has one, move from
