@@ -33,7 +33,9 @@ not alone.
   under each stage is found the same way, as the one that is neither
   `videos` nor `images`.
 - **One recursive `listfolder` per folder played from** becomes a `Catalog` persisted on
-  the device, refreshed in the background at each launch. Every rebuild is
+  the device, refreshed in the background at each launch and each time the
+  app comes back on screen (the owner's ask, 2026-12-28: a phone keeps an app
+  for days without a launch), one look at a time. Every rebuild is
   in memory, with no network on a tap. A refresh that any of those listings
   cut short changes nothing once there is a catalog, rather than taking a
   whole folder's videos out until the next one. A refresh never reshuffles the run in
@@ -268,9 +270,9 @@ block. Warm Gun reads both: the weight is
 all its shuffle draws on, and the flag joins its favorites, only ever adding, since
 the flag is a snapshot from the last time the stage ran and would otherwise
 undo a favorite made away from home; an unfavorite made here is held until
-the desktop agrees. A launch lists the metadata mirror and fetches, one file
+the desktop agrees. Each look for new videos lists the metadata mirror and fetches, one file
 at a time, only the sidecars (and the gallery's file) written since the device kept them, saving every
-hundred, so a launch cut short resumes where it stopped. A `getzip` of a whole
+hundred, so a look cut short resumes where it stopped. A `getzip` of a whole
 branch came first; pCloud built it for minutes before its first byte, and
 nothing was kept until all three branches arrived, so on the phone a refresh
 had not finished since 2026-10-08.

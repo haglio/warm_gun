@@ -37,8 +37,11 @@ final class AppModel: ObservableObject {
     @Published private var groupIndex = GroupIndex(videos: [], sidecars: [:])
     private var weights = WatchWeights()
     private var corpus = SidecarCorpus()
-    private var refreshedMetadata = false
-    private var metadataAttempts = 0
+    private let libraryLooks = OneAtATime()
+    private let recordLooks = OneAtATime()
+    private let cloudSyncs = OneAtATime()
+    private var recordAttempts = 0
+    private var recordRetry: Task<Void, Never>?
     private var listedFolders: [String] = []
     @Published private(set) var message: Message?
     @Published private(set) var paused = false
@@ -89,8 +92,6 @@ final class AppModel: ObservableObject {
     private var settling: Task<Void, Never>?
     private var launched = false
     private var stateLoaded = false
-    private var syncInFlight: Task<Void, Never>?
-    private var syncWanted = false
 
     init(stateDirectory: URL = AppModel.defaultStateDirectory, cache: VideoCache? = nil) {
         if let url = Bundle.main.url(forResource: "content.local", withExtension: "json") {
@@ -334,6 +335,10 @@ final class AppModel: ObservableObject {
     }
 
     func index() async {
+        await libraryLooks.run { await lookForVideos() }
+    }
+
+    private func lookForVideos() async {
         guard let client else { return }
         if catalog == nil { phase = .indexing }
         do {
@@ -396,56 +401,63 @@ final class AppModel: ObservableObject {
     }
 
     private func refreshMetadata() {
-        guard !refreshedMetadata, let client, let catalog else { return }
-        refreshedMetadata = true
-        metadataAttempts += 1
+        recordAttempts = 0
+        lookForRecords()
+    }
+
+    private func lookForRecords() {
+        recordRetry?.cancel()
+        Task { await recordLooks.run { await fetchRecords() } }
+    }
+
+    private func fetchRecords() async {
+        guard let client, let catalog else { return }
+        recordAttempts += 1
         let libraryPath = settings.libraryPath
         let folders = listedFolders
         let videoPaths = catalog.videos.map(\.path)
-        Task {
-            var missed = 0
-            let gallery = GalleryRecords(videoPaths: videoPaths)
-            let galleryFile = await MetadataFetcher.galleryFile(client: client, libraryPath: libraryPath)
-            if let galleryFile, corpus.galleryIsStale(galleryFile, reading: gallery) {
-                MetadataFetcher.log.notice("the gallery file is written since it was kept: fetching it")
-                if let file = await MetadataFetcher.fetch(client: client, files: [galleryFile])[galleryFile.path] {
-                    var grown = corpus
-                    grown.keepGallery(file, read: gallery, written: galleryFile.modified)
-                    adoptAndSave(grown)
-                } else {
-                    missed += 1
+        var missed = 0
+        let gallery = GalleryRecords(videoPaths: videoPaths)
+        let galleryFile = await MetadataFetcher.galleryFile(client: client, libraryPath: libraryPath)
+        if let galleryFile, corpus.galleryIsStale(galleryFile, reading: gallery) {
+            MetadataFetcher.log.notice("the gallery file is written since it was kept: fetching it")
+            if let file = await MetadataFetcher.fetch(client: client, files: [galleryFile])[galleryFile.path] {
+                var grown = corpus
+                grown.keepGallery(file, read: gallery, written: galleryFile.modified)
+                adoptAndSave(grown)
+            } else {
+                missed += 1
+            }
+        }
+        let branches = await MetadataFetcher.survey(client: client, libraryPath: libraryPath,
+                                                  listedFolders: folders,
+                                                  videoPaths: gallery.videosKeepingSidecars(of: videoPaths))
+        guard !branches.isEmpty || galleryFile != nil else {
+            flash("Couldn't reach the videos' records in pCloud", favorite: false)
+            MetadataFetcher.log.error("no branch of the metadata mirror answered")
+            retryMetadataLater()
+            return
+        }
+        for branch in branches {
+            let stale = corpus.stale(in: branch)
+            MetadataFetcher.log.notice("\(branch.path, privacy: .private): \(stale.count) sidecars to fetch")
+            for start in stride(from: 0, to: stale.count, by: Self.sidecarsPerSave) {
+                let batch = Array(stale[start..<min(start + Self.sidecarsPerSave, stale.count)])
+                let fetched = await MetadataFetcher.fetch(client: client, files: batch)
+                var grown = corpus
+                for file in batch {
+                    guard let record = fetched[file.path],
+                          let video = branch.index.videosByListedSidecar[file.path] else { continue }
+                    grown.keep(record, for: video, written: file.modified)
                 }
+                missed += batch.count - fetched.count
+                adoptAndSave(grown)
             }
-            let branches = await MetadataFetcher.survey(client: client, libraryPath: libraryPath,
-                                                      listedFolders: folders,
-                                                      videoPaths: gallery.videosKeepingSidecars(of: videoPaths))
-            guard !branches.isEmpty || galleryFile != nil else {
-                flash("Couldn't reach the videos' records in pCloud", favorite: false)
-                MetadataFetcher.log.error("no branch of the metadata mirror answered")
-                retryMetadataLater()
-                return
-            }
-            for branch in branches {
-                let stale = corpus.stale(in: branch)
-                MetadataFetcher.log.notice("\(branch.path, privacy: .private): \(stale.count) sidecars to fetch")
-                for start in stride(from: 0, to: stale.count, by: Self.sidecarsPerSave) {
-                    let batch = Array(stale[start..<min(start + Self.sidecarsPerSave, stale.count)])
-                    let fetched = await MetadataFetcher.fetch(client: client, files: batch)
-                    var grown = corpus
-                    for file in batch {
-                        guard let record = fetched[file.path],
-                              let video = branch.index.videosByListedSidecar[file.path] else { continue }
-                        grown.keep(record, for: video, written: file.modified)
-                    }
-                    missed += batch.count - fetched.count
-                    adoptAndSave(grown)
-                }
-            }
-            if missed > 0 {
-                flash("\(missed) videos' records wouldn't download", favorite: false)
-                MetadataFetcher.log.error("\(missed) sidecars would not download")
-                retryMetadataLater()
-            }
+        }
+        if missed > 0 {
+            flash("\(missed) videos' records wouldn't download", favorite: false)
+            MetadataFetcher.log.error("\(missed) sidecars would not download")
+            retryMetadataLater()
         }
     }
 
@@ -463,14 +475,14 @@ final class AppModel: ObservableObject {
     }
 
     private func retryMetadataLater() {
-        guard metadataAttempts < 5 else {
-            MetadataFetcher.log.error("giving up on the metadata until the next launch")
+        guard recordAttempts < 5 else {
+            MetadataFetcher.log.error("giving up on the metadata until the next look for new videos")
             return
         }
-        Task {
+        recordRetry = Task {
             try? await Task.sleep(for: .seconds(60))
-            refreshedMetadata = false
-            refreshMetadata()
+            guard !Task.isCancelled else { return }
+            lookForRecords()
         }
     }
 
@@ -1123,6 +1135,7 @@ final class AppModel: ObservableObject {
 
     func becameActive() {
         if !paused { engine.resume() }
+        if !onScreen, phase == .ready { Task { await index() } }
         onScreen = true
         if listening { listenOrSayWhyNot() }
     }
@@ -1170,17 +1183,7 @@ final class AppModel: ObservableObject {
     }
 
     func syncWithCloud() async {
-        if syncInFlight != nil {
-            syncWanted = true
-            return
-        }
-        repeat {
-            syncWanted = false
-            let sync = Task { await performCloudSync() }
-            syncInFlight = sync
-            await sync.value
-            syncInFlight = nil
-        } while syncWanted
+        await cloudSyncs.run { await performCloudSync() }
     }
 
     private func performCloudSync() async {
