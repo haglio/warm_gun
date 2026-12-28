@@ -67,9 +67,6 @@ struct PlayerView: View {
                         if let fastPlay = model.fastPlay {
                             pill { Image(systemName: fastPlay.backward ? "backward.fill" : "forward.fill"); Text(fastPlay.text) }
                         }
-                        if model.session.locked {
-                            pill { Image(systemName: "lock.fill"); Text("locked") }
-                        }
                         if model.paused && !showingControls && model.fastPlay == nil {
                             pill { Image(systemName: "pause.fill"); Text("paused") }
                         }

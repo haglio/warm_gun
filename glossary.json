@@ -210,14 +210,13 @@
     {
       "screen": [
         "fetching",
-        "locked",
         "paused",
         "4:20 / 12:15"
       ],
       "his_word": "pill (2026-11-02, the OSR2 pill)",
       "code_word": "pill",
       "id": "pill",
-      "thing": "the small rounded status over the video: fetching, locked, paused",
+      "thing": "the small rounded status over the video: fetching, paused",
       "code_today": [
         "pill"
       ],
