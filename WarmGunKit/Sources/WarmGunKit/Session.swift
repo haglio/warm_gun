@@ -72,8 +72,17 @@ public struct Session: Equatable, Sendable {
         }
     }
 
-    public func resumption(currentFits: Bool) -> Resumption {
+    public mutating func keep(only known: Set<String>) {
+        guard let current, !playlist.allSatisfy(known.contains) else { return }
+        let ahead = playlist[index...] + playlist[..<index]
+        playlist.removeAll { !known.contains($0) }
+        index = ahead.first(where: known.contains).flatMap(playlist.firstIndex(of:)) ?? 0
+        if !known.contains(current) { locked = false }
+    }
+
+    public func resumption(currentFits: Bool, looping mode: LoopMode) -> Resumption {
         if playlist.isEmpty { return .startFromTop }
+        if mode.isGroup { return .keepLooping }
         return currentFits ? .keep : .rebuildAroundCurrent
     }
 }
@@ -82,4 +91,5 @@ public enum Resumption: Equatable, Sendable {
     case startFromTop
     case rebuildAroundCurrent
     case keep
+    case keepLooping
 }

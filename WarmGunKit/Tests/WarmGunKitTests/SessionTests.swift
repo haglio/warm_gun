@@ -199,10 +199,46 @@ extension SessionTests {
 
 extension SessionTests {
     @Test func aResumedRunStartsOverWhenEmptyRebuildsWhenItsVideoNoLongerFitsAndElseStands() {
-        #expect(Session(playlist: []).resumption(currentFits: true) == .startFromTop)
-        #expect(Session(playlist: []).resumption(currentFits: false) == .startFromTop)
-        #expect(Session(playlist: Self.three).resumption(currentFits: false) == .rebuildAroundCurrent)
-        #expect(Session(playlist: Self.three).resumption(currentFits: true) == .keep)
+        #expect(Session(playlist: []).resumption(currentFits: true, looping: .all) == .startFromTop)
+        #expect(Session(playlist: []).resumption(currentFits: false, looping: .action) == .startFromTop)
+        #expect(Session(playlist: Self.three).resumption(currentFits: false, looping: .single) == .rebuildAroundCurrent)
+        #expect(Session(playlist: Self.three).resumption(currentFits: true, looping: .all) == .keep)
+    }
+
+    @Test(arguments: [LoopMode.action, .seed])
+    func anActionOrSeedLoopIsLeftAsItIsEvenWhereItsVideosDoNotFit(mode: LoopMode) {
+        #expect(Session(playlist: Self.three).resumption(currentFits: false, looping: mode) == .keepLooping)
+        #expect(Session(playlist: Self.three).resumption(currentFits: true, looping: mode) == .keepLooping)
+    }
+}
+
+extension SessionTests {
+    @Test func theVideoOnScreenStaysWhenOthersLeaveTheLibrary() {
+        var session = Session(playlist: Self.three, index: 2)
+        session.setLocked(true)
+        session.keep(only: [Self.three[1], Self.three[2]])
+        #expect(session.playlist == [Self.three[1], Self.three[2]])
+        #expect(session.current == Self.three[2])
+        #expect(session.locked)
+    }
+
+    @Test func theNextVideoStillThereTakesThePlaceOfOneThatLeftTheLibrary() {
+        var session = Session(playlist: Self.three, index: 1)
+        session.setLocked(true)
+        session.keep(only: [Self.three[0], Self.three[2]])
+        #expect(session.current == Self.three[2])
+        #expect(!session.locked)
+
+        var last = Session(playlist: Self.three, index: 2)
+        last.keep(only: [Self.three[0], Self.three[1]])
+        #expect(last.current == Self.three[0])
+    }
+
+    @Test func aRunWhoseVideosAllLeftTheLibraryIsEmpty() {
+        var session = Session(playlist: Self.three, index: 1)
+        session.keep(only: [])
+        #expect(session.playlist.isEmpty)
+        #expect(session.current == nil)
     }
 }
 

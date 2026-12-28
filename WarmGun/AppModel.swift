@@ -359,17 +359,12 @@ final class AppModel: ObservableObject {
             if changed {
                 persistCatalog()
                 adopt(corpus)
+                session.keep(only: Set(videosByPath.keys))
+                if loopMode.isGroup, session.playlist.count < 2 { setLoop(.all) }
             }
             phase = .ready
             refreshMetadata()
-            if !rebuildIfStale(), changed {
-                let known = Set(fresh.videos.map(\.path))
-                let surviving = session.playlist.filter(known.contains)
-                if surviving.count != session.playlist.count {
-                    session.replacePlaylist(surviving)
-                }
-                sync()
-            }
+            if !rebuildIfStale(), changed { sync() }
         } catch {
             if catalog == nil {
                 fail(error)
@@ -447,7 +442,7 @@ final class AppModel: ObservableObject {
         adopt(grown)
         if session.playlist.isEmpty {
             rebuild(startAtTop: true)
-        } else if groupIndex.geometriesByPath != geometriesBefore {
+        } else if !loopMode.isGroup, groupIndex.geometriesByPath != geometriesBefore {
             rebuild(startAtTop: false)
         }
         try? JSONEncoder().encode(corpus).write(to: sidecarsURL, options: .atomic)
@@ -799,9 +794,10 @@ final class AppModel: ObservableObject {
     }
 
     private func rebuildIfStale() -> Bool {
-        switch session.resumption(currentFits: session.current.map(playsInGeometry) ?? true) {
+        switch session.resumption(currentFits: session.current.map(playsInGeometry) ?? true, looping: loopMode) {
         case .startFromTop: rebuild(startAtTop: true)
         case .rebuildAroundCurrent: rebuild(startAtTop: false)
+        case .keepLooping: return false
         case .keep:
             let fitting = session.playlist.filter(playsInGeometry)
             guard fitting.count != session.playlist.count else { return false }
