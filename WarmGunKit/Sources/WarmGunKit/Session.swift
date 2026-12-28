@@ -60,6 +60,14 @@ public struct Session: Equatable, Sendable {
         index = slot
     }
 
+    public mutating func putNext(_ paths: [String]) {
+        guard let current else { return }
+        let coming = paths.filter { $0 != current }
+        playlist.removeAll(where: Set(coming).contains)
+        index = playlist.firstIndex(of: current)!
+        playlist.insert(contentsOf: coming, at: index + 1)
+    }
+
     public mutating func replacePlaylist(_ playlist: [String]) {
         guard !playlist.isEmpty else { return }
         let playing = current

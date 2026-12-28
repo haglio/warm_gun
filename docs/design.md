@@ -39,8 +39,11 @@ not alone.
   in memory, with no network on a tap. A refresh that any of those listings
   cut short changes nothing once there is a catalog, rather than taking a
   whole folder's videos out until the next one. A refresh never reshuffles the run in
-  progress: what left the library is pruned, new arrivals join at the next
-  rebuild he asks for.
+  progress: what left the library is pruned, and new arrivals join at the next
+  rebuild he asks for, except in Latest, where each one the filters let
+  through is up next, the newest first, as Fun Time's
+  `fun_time/latest_arrivals.py` does (the owner's ask, 2026-12-28); during an
+  Action or Seed loop they wait until it is over.
 - **The sidecars are kept as the mirror wrote them.** The device saves each
   sidecar's own bytes and reads them at launch, and fetches a sidecar again
   only when the mirror lists it as written since. A copy saved as what one version read would
