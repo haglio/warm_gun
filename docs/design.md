@@ -91,7 +91,10 @@ not alone.
   so the past is as fetchable as the future: twelve videos ahead and three
   back stay resident, fetched nearest first, two forward for every one
   back, three at a time, re-planned on every change and canceling what
-  fell out of the window. A size that does not match the listing is not the
+  fell out of the window. A download that fails is tried again eight seconds
+  later, whatever else is running: until 2026-12-28 the last one running to
+  fail was never tried again, and a loop of three videos said "fetching" for
+  good. A size that does not match the listing is not the
   video (travel wifi answers with captive portals) and never reaches the
   player.
 - **Links are kept until they die.** `getfilelink` URLs expire; they are

@@ -958,9 +958,8 @@ final class AppModel: ObservableObject {
         let generation = planGeneration
         let plan = PrefetchPlanner.plan(playlist: session.playlist, index: session.index,
                                         ahead: settings.prefetchAhead, back: settings.prefetchBehind)
-            .filter { videosByPath[$0].map { !$0.streams } ?? true }
-        let videos = videosByPath
-        Task { await prefetcher.replan(plan, videos: videos, generation: generation) }
+            .compactMap { videosByPath[$0] }.filter { !$0.streams }
+        Task { await prefetcher.replan(plan, generation: generation) }
         guard let current = session.current else {
             engine.clear()
             showing = nil
