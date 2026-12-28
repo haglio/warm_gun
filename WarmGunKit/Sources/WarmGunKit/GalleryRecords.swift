@@ -7,34 +7,33 @@ public struct GalleryRecords: Sendable {
         libraryPath + "/app_data/warm_gun"
     }
 
-    public let videosByKey: [String: String]
+    private let keysByVideo: [String: [String]]
 
     public init(videoPaths: [String]) {
-        var videosByKey: [String: String] = [:]
-        for video in videoPaths {
-            if let key = Self.key(forVideo: video) { videosByKey[key] = video }
-        }
-        self.videosByKey = videosByKey
+        keysByVideo = Dictionary(videoPaths.compactMap { video in
+            Self.keys(forVideo: video).map { (video, $0) }
+        }, uniquingKeysWith: { first, _ in first })
     }
 
+    public var videos: Set<String> { Set(keysByVideo.keys) }
+
     public func videosKeepingSidecars(of videoPaths: [String]) -> [String] {
-        let kept = Set(videosByKey.values)
-        return videoPaths.filter { !kept.contains($0) }
+        videoPaths.filter { keysByVideo[$0] == nil }
     }
 
     public func records(in file: Data) -> [String: Data] {
         guard let entries = (try? JSONSerialization.jsonObject(with: file)) as? [String: Any] else { return [:] }
         var records: [String: Data] = [:]
-        for (key, video) in videosByKey {
-            guard let entry = entries[key] as? [String: Any],
+        for (video, keys) in keysByVideo {
+            guard let entry = keys.lazy.compactMap({ entries[$0] as? [String: Any] }).first,
                   let record = try? JSONSerialization.data(withJSONObject: entry) else { continue }
             records[video] = record
         }
         return records
     }
 
-    private static func key(forVideo video: String) -> String? {
+    private static func keys(forVideo video: String) -> [String]? {
         guard let filed = LibraryPaths.filed(video), filed.isAI else { return nil }
-        return filed.stage == LibraryPaths.enhanced ? video : filed.enhancedTwin.path
+        return filed.stage == LibraryPaths.enhanced ? [video] : [filed.enhancedTwin.path, video]
     }
 }

@@ -394,7 +394,7 @@ final class AppModel: ObservableObject {
             var missed = 0
             let gallery = GalleryRecords(videoPaths: videoPaths)
             let galleryFile = await MetadataFetcher.galleryFile(client: client, libraryPath: libraryPath)
-            if let galleryFile, corpus.galleryIsStale(galleryFile) {
+            if let galleryFile, corpus.galleryIsStale(galleryFile, reading: gallery) {
                 MetadataFetcher.log.notice("the gallery file is written since it was kept: fetching it")
                 if let file = await MetadataFetcher.fetch(client: client, files: [galleryFile])[galleryFile.path] {
                     var grown = corpus

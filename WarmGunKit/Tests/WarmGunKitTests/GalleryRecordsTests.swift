@@ -37,19 +37,26 @@ import Testing
     @Test func onlyTheAIVideosAreTheGallerysAndAFlickIsKeyedByItsOwnPath() {
         let gallery = GalleryRecords(videoPaths: Self.mixed)
 
-        #expect(gallery.videosByKey == [
-            "items/enhanced/videos/2D/portrait/AI/external_site/alpha/video-one_topaz.mp4": Self.one,
-            Self.aiFlick: Self.aiFlick,
-        ])
+        #expect(gallery.videos == [Self.one, Self.aiFlick])
+        #expect(Array(gallery.records(in: Self.named([Self.aiFlick])).keys) == [Self.aiFlick])
     }
 
-    @Test func anAIOriginalIsKeyedByItsEnhancedCopyAndAnAIEnhancedCopyByItself() {
+    static func named(_ keys: [String]) -> Data {
+        try! JSONSerialization.data(withJSONObject: Dictionary(uniqueKeysWithValues: keys.map {
+            ($0, ["video": ["action": $0]])
+        }))
+    }
+
+    @Test func anAIOriginalTakesItsEnhancedCopysEntryOrElseItsOwnAndAnAIEnhancedCopyItsOwn() throws {
         let flickOriginal = "items/originals/loops/2D/portrait/AI/origenerator/m/loop-five.mp4"
+        let itsEnhanced = "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-five_topaz.mp4"
         let lone = "items/enhanced/videos/2D/landscape/AI/origenerator/m/lone_topaz.mp4"
-        #expect(GalleryRecords(videoPaths: [flickOriginal, lone]).videosByKey == [
-            "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-five_topaz.mp4": flickOriginal,
-            lone: lone,
-        ])
+        let gallery = GalleryRecords(videoPaths: [flickOriginal, Self.one, lone])
+
+        let entryTaken = try gallery.records(in: Self.named([flickOriginal, itsEnhanced, Self.one, lone]))
+            .mapValues { try JSONDecoder().decode(Sidecar.self, from: $0).actionsText }
+
+        #expect(entryTaken == [flickOriginal: itsEnhanced, Self.one: Self.one, lone: lone])
     }
 
     @Test func theSidecarsStillFetchedAreThoseOfTheVideosTheGalleryDoesNotKeep() {
