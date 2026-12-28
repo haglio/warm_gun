@@ -220,6 +220,8 @@ public struct PCloudError: Error, LocalizedError, Equatable, Sendable {
 
     /// pCloud's 1000 (no auth given) and 2000 (log in failed) both mean the token is no good.
     public var isLoginRequired: Bool { code == 1000 || code == 2000 }
+
+    public var saysNoSuchFolder: Bool { code == 2005 }
 }
 
 public struct FileLinkResponse: Decodable, Equatable, Sendable {

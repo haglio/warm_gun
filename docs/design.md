@@ -34,7 +34,9 @@ not alone.
   `videos` nor `images`.
 - **One recursive `listfolder` per folder played from** becomes a `Catalog` persisted on
   the device, refreshed in the background at each launch. Every rebuild is
-  in memory, with no network on a tap. A refresh never reshuffles the run in
+  in memory, with no network on a tap. A refresh that any of those listings
+  cut short changes nothing once there is a catalog, rather than taking a
+  whole folder's videos out until the next one. A refresh never reshuffles the run in
   progress: what left the library is pruned, new arrivals join at the next
   rebuild he asks for.
 - **The sidecars are kept as the mirror wrote them.** The device saves each

@@ -236,6 +236,11 @@ extension PCloudAPITests {
         #expect(!PCloudError(code: 4000, message: "").isLoginRequired)
         #expect(!PCloudError(code: 5001, message: "").isLoginRequired)
     }
+
+    @Test func onlyAFolderThatIsNotThereIsAnAnswerAndAnyOtherRefusalIsAListingCutShort() {
+        #expect(PCloudError(code: 2005, message: "").saysNoSuchFolder)
+        #expect(!PCloudError(code: 5000, message: "").saysNoSuchFolder)
+    }
 }
 
 extension PCloudAPITests {
