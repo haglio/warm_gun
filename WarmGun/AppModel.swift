@@ -338,13 +338,16 @@ final class AppModel: ObservableObject {
         if catalog == nil { phase = .indexing }
         do {
             let library = settings.libraryPath
-            let stage = try? await client.folderSkeleton(path: library + "/" + LibraryPaths.enhancedFolder,
-                                                         recursive: false)
+            let stage = try await answerUnlessCutShort {
+                try await client.folderSkeleton(path: library + "/" + LibraryPaths.enhancedFolder, recursive: false)
+            }
             let folders = LibraryPaths.listedFolders(flicksFolder: stage.flatMap(LibraryPaths.flicksFolder(in:)))
             var files = try await client.listLibrary(path: library + "/" + folders[0]).map { $0.prefixed(folders[0] + "/") }
             var unlisted: Set<String> = []
             for folder in folders.dropFirst() {
-                guard let listed = try? await client.listLibrary(path: library + "/" + folder) else {
+                guard let listed = try await answerUnlessCutShort({
+                    try await client.listLibrary(path: library + "/" + folder)
+                }) else {
                     unlisted.insert(folder)
                     continue
                 }
@@ -371,6 +374,17 @@ final class AppModel: ObservableObject {
             } else {
                 flash("Couldn't refresh the library from pCloud", favorite: false)
             }
+        }
+    }
+
+    private func answerUnlessCutShort<Answer: Sendable>(_ ask: () async throws -> Answer) async throws -> Answer? {
+        do {
+            return try await ask()
+        } catch let refusal as PCloudError where refusal.saysNoSuchFolder {
+            return nil
+        } catch {
+            guard catalog == nil else { throw error }
+            return nil
         }
     }
 
