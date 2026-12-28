@@ -8,22 +8,15 @@ actor Prefetcher {
         case evicted([String])
     }
 
-    private struct Flight {
-        let task: Task<Void, Never>
-        let token: UUID
-    }
-
     private let client: PCloudClient
     private let cache: VideoCache
     private var links = LinkCache()
     private var videos: [String: Video] = [:]
-    private var plan: [String] = []
     private var planGeneration = 0
-    private var inFlight: [String: Flight] = [:]
-    private var failures: [String: (attempts: Int, last: Date)] = [:]
+    private var queue = DownloadQueue()
+    private var downloads: [DownloadQueue.Attempt: Task<Void, Never>] = [:]
+    private var retry: Task<Void, Never>?
     private let capBytes: Int64
-    private let parallelism = 3
-    private let failureCooldown: TimeInterval = 8
     private let continuation: AsyncStream<Event>.Continuation
     let events: AsyncStream<Event>
 
@@ -36,15 +29,12 @@ actor Prefetcher {
         self.continuation = continuation
     }
 
-    func replan(_ order: [String], videos: [String: Video], generation: Int) async {
+    func replan(_ order: [Video], generation: Int) async {
         guard generation >= planGeneration else { return }
         planGeneration = generation
-        self.videos.merge(videos) { _, new in new }
-        plan = order
-        let wanted = Set(order)
-        for (path, flight) in inFlight where !wanted.contains(path) {
-            flight.task.cancel()
-            inFlight[path] = nil
+        videos = Dictionary(uniqueKeysWithValues: order.map { ($0.path, $0) })
+        for dropped in queue.want(order.map(\.path)) {
+            downloads.removeValue(forKey: dropped)?.cancel()
         }
         await pump()
     }
@@ -54,48 +44,35 @@ actor Prefetcher {
     }
 
     private func pump() async {
-        guard inFlight.count < parallelism else { return }
         let cached = await cache.cachedPaths()
         let now = Date()
-        var cooling = false
-        for path in plan where inFlight.count < parallelism {
-            guard !cached.contains(path), inFlight[path] == nil, let video = videos[path] else { continue }
-            if let failure = failures[path], now.timeIntervalSince(failure.last) < failureCooldown {
-                cooling = true
-                continue
-            }
-            let token = UUID()
-            let task = Task { [weak self] in _ = await self?.fetch(video, token: token) }
-            inFlight[path] = Flight(task: task, token: token)
+        for attempt in queue.start(having: cached, at: now) {
+            let video = videos[attempt.path]!
+            downloads[attempt] = Task { [weak self] in _ = await self?.fetch(video, attempt) }
         }
-        if cooling && inFlight.isEmpty {
+        retry?.cancel()
+        retry = queue.untilNextRetry(having: cached, at: now).map { wait in
             Task { [weak self] in
-                try? await Task.sleep(for: .seconds(self?.failureCooldown ?? 8))
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
                 await self?.pump()
             }
         }
     }
 
-    private func fetch(_ video: Video, token: UUID) async {
-        defer {
-            if inFlight[video.path]?.token == token { inFlight[video.path] = nil }
-        }
+    private func fetch(_ video: Video, _ attempt: DownloadQueue.Attempt) async {
         do {
             try await fetchOnce(video, retryOnStaleLink: true)
-            failures[video.path] = nil
+            queue.fetched(attempt)
             continuation.yield(.ready(video.path))
             await evict()
-        } catch is CancellationError {
-            return
-        } catch let error as URLError where error.code == .cancelled {
-            // URLSession's spelling of cancellation.
-            return
         } catch {
-            let attempts = (failures[video.path]?.attempts ?? 0) + 1
-            failures[video.path] = (attempts, Date())
-            let loginRequired = (error as? PCloudError)?.isLoginRequired ?? false
-            continuation.yield(.failed(video.path, attempts: attempts, loginRequired: loginRequired))
+            if let attempts = queue.refused(attempt, at: Date()) {
+                let loginRequired = (error as? PCloudError)?.isLoginRequired ?? false
+                continuation.yield(.failed(video.path, attempts: attempts, loginRequired: loginRequired))
+            }
         }
+        downloads[attempt] = nil
         await pump()
     }
 
@@ -138,7 +115,7 @@ actor Prefetcher {
 
     private func evict() async {
         let cached = await cache.cachedFiles()
-        let doomed = PrefetchPlanner.evictions(cached: cached, keep: Set(plan), capBytes: capBytes)
+        let doomed = PrefetchPlanner.evictions(cached: cached, keep: Set(queue.wanted), capBytes: capBytes)
         if !doomed.isEmpty {
             await cache.remove(doomed)
             continuation.yield(.evicted(doomed))
