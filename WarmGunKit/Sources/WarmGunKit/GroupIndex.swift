@@ -93,7 +93,6 @@ public struct Sidecar: Decodable, Equatable, Sendable {
 public struct GroupIndex: Sendable, Equatable {
     private var actionKeyByPath: [String: String] = [:]
     private var seedKeyByPath: [String: String] = [:]
-    private var actionByPath: [String: String] = [:]
     private var typeByPath: [String: String] = [:]
     public private(set) var geometriesByPath: [String: VideoGeometry] = [:]
     public private(set) var labelsByPath: [String: [String]] = [:]
@@ -105,20 +104,23 @@ public struct GroupIndex: Sendable, Equatable {
         typeByPath.filter { !$0.value.isEmpty }
     }
 
-    public init(videos: Set<String>, sidecars: [String: Sidecar]) {
+    public init(videos: Set<String>, sidecars: [String: Sidecar], filed: VideoNamesAndGroups?) {
+        for path in videos {
+            let action = filed.map { $0.actionGroup(of: path) } ?? sidecars[path].flatMap(Self.actionGroupKey)
+            let seed = filed.map { $0.seedGroup(of: path) } ?? sidecars[path].flatMap(Self.seedGroupKey)
+            if let action {
+                actionKeyByPath[path] = action
+                actionVideosByKey[action, default: []].append(path)
+            }
+            if let seed {
+                seedKeyByPath[path] = seed
+                seedVideosByKey[seed, default: []].append(path)
+            }
+        }
         for (path, sidecar) in sidecars where videos.contains(path) {
-            actionByPath[path] = Self.normText(sidecar.actionsText)
             typeByPath[path] = sidecar.video?["type"] ?? ""
             geometriesByPath[path] = sidecar.video?["geometry"].flatMap(VideoGeometry.init(rawValue:))
             if !sidecar.labels.isEmpty { labelsByPath[path] = sidecar.labels }
-            if let key = Self.actionGroupKey(sidecar) {
-                actionKeyByPath[path] = key
-                actionVideosByKey[key, default: []].append(path)
-            }
-            if let key = Self.seedGroupKey(sidecar) {
-                seedKeyByPath[path] = key
-                seedVideosByKey[key, default: []].append(path)
-            }
         }
         for key in actionVideosByKey.keys { actionVideosByKey[key]?.sort() }
         for key in seedVideosByKey.keys { seedVideosByKey[key]?.sort() }
@@ -127,17 +129,11 @@ public struct GroupIndex: Sendable, Equatable {
     }
 
     public func actionVideos(of path: String) -> [String] {
-        guard let key = actionKeyByPath[path], let videos = actionVideosByKey[key],
-              videos.count > 1 else { return [path] }
-        return anchored(videos, on: path)
+        actionKeyByPath[path].flatMap { actionVideosByKey[$0] }.map { anchored($0, on: path) } ?? [path]
     }
 
     public func seedVideos(of path: String) -> [String] {
-        guard let key = seedKeyByPath[path], let videos = seedVideosByKey[key] else { return [path] }
-        let action = actionByPath[path] ?? ""
-        let sameAction = videos.filter { (actionByPath[$0] ?? "") == action }
-        guard sameAction.count > 1 else { return [path] }
-        return anchored(sameAction, on: path)
+        seedKeyByPath[path].flatMap { seedVideosByKey[$0] }.map { anchored($0, on: path) } ?? [path]
     }
 
     public func group(_ mode: LoopMode, of path: String) -> [String]? {
@@ -170,13 +166,14 @@ public struct GroupIndex: Sendable, Equatable {
     }
 
     static func seedGroupKey(_ sidecar: Sidecar) -> String? {
+        let action = "|" + normText(sidecar.actionsText)
         if let image = sidecar.sourceImage, !image.isEmpty {
             guard !normText(image["seed"]).isEmpty, !normText(image["positive_prompt"]).isEmpty else { return nil }
-            return fieldKey("img", image, imageIdentityFields.filter { $0 != "seed" })
+            return fieldKey("img", image, imageIdentityFields.filter { $0 != "seed" }) + action
         }
         guard let video = sidecar.video,
               !normText(video["seed"]).isEmpty, !normText(video["prompt"]).isEmpty else { return nil }
-        return fieldKey("t2v", video, videoBaseFields + ["action"])
+        return fieldKey("t2v", video, videoBaseFields + ["action"]) + action
     }
 
     private static func fieldKey(_ prefix: String, _ block: [String: String], _ fields: [String]) -> String {

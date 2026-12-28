@@ -32,18 +32,18 @@ not alone.
   the hunt descends one shallow level at a time from there. Genau's folder
   under each stage is found the same way, as the one that is neither
   `videos` nor `images`.
-- **One recursive `listfolder` per folder played from** becomes a `Catalog` persisted on
-  the device, refreshed in the background at each launch and each time the
-  app comes back on screen (the owner's ask, 2026-12-28: a phone keeps an app
-  for days without a launch), one look at a time. Every rebuild is
-  in memory, with no network on a tap. A refresh that any of those listings
-  cut short changes nothing once there is a catalog, rather than taking a
-  whole folder's videos out until the next one. A refresh never reshuffles the run in
-  progress: what left the library is pruned, and new arrivals join at the next
-  rebuild he asks for, except in Latest, where each one the filters let
-  through is up next, the newest first, as Fun Time's
-  `fun_time/latest_arrivals.py` does (the owner's ask, 2026-12-28); during an
-  Action or Seed loop they wait until it is over.
+- **One recursive `listfolder` per folder played from** becomes a `Catalog`
+  persisted on the device, refreshed in the background at each launch and
+  each time the app comes back on screen (the owner's ask, 2026-12-28: a
+  phone keeps an app for days without a launch), one look at a time. Every
+  rebuild is in memory, with no network on a tap. A refresh that any of
+  those listings cut short changes nothing once there is a catalog, rather
+  than taking a whole folder's videos out until the next one. A refresh
+  never reshuffles the run in progress: what left the library is pruned, and
+  new arrivals join at the next rebuild he asks for, except in Latest, where
+  each one the filters let through is up next, the newest first, as Fun
+  Time's `fun_time/latest_arrivals.py` does (the owner's ask, 2026-12-28);
+  during an Action or Seed loop they wait until it is over.
 - **The sidecars are kept as the mirror wrote them.** The device saves each
   sidecar's own bytes and reads them at launch, and fetches a sidecar again
   only when the mirror lists it as written since. A copy saved as what one version read would
@@ -137,19 +137,21 @@ not alone.
   normal speed, or stays paused if it was paused, and is no previous or next.
   A hold that runs off the end ends the video as playing would; one that
   reaches the start waits there.
-- **The controls appear over the video** at a center tap, or when a
-  pointer moves, and go six seconds after the last touch. Top left, Videos
-  and Genau's flicks each go in and out on their own, so both can play
-  together (the owner's ruling, 2026-12-09, after they began as one choice
-  like Fun Time's Kino and Genau); under them AI and Non-AI take either kind in and out; and only while Videos and Non-AI are lit,
-  Clips and Full follow, since every AI video is short and its
-  length sorts nothing. The flicks' button wears the overlay's
-  `genau_flick_words`, the family's word for them. Shuffle, Latest and
-  Favorites sit top right, Favorites against the right edge; the Loop
-  control lower left; the action buttons lower right; the four gestures as
-  buttons at the edges where their zones are; pause in the center, with the
-  video's file name under it and the Voice button above it. The login screen appears by itself when a
-  login is needed, so the controls have no settings door.
+- **The controls appear over the video** at a center tap, or when a pointer
+  moves, and go six seconds after the last touch. Top left, Videos and
+  Genau's flicks each go in and out on their own, so both can play together
+  (the owner's ruling, 2026-12-09, after they began as one choice like Fun
+  Time's Kino and Genau); under them AI and Non-AI take either kind in and
+  out; and only while Videos and Non-AI are lit, Clips and Full follow,
+  since every AI video is short and its length sorts nothing. The flicks'
+  button wears the overlay's `genau_flick_words`, the family's word for
+  them. Shuffle, Latest and Favorites sit top right, Favorites against the
+  right edge; the Loop control lower left; the action buttons lower right;
+  the four gestures as buttons at the edges where their zones are; pause in
+  the center, with the video's name under it, the one Origenerator shows for
+  it (from `video_names_and_groups.json`; the file's name for a video with
+  none there), and the Voice button above it. The login screen appears by
+  itself when a login is needed, so the controls have no settings door.
 - **Portrait and Landscape light on their own.** On the phone and the Mac
   alike, Portrait and Landscape buttons between Latest and Favorites, and the
   P and L keys, each light or unlight that geometry, as AI and Non-AI do, so
@@ -230,17 +232,23 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   or the Loop control's 1 holds it as it holds a video.
 - **The Loop control** has four stops: All, the whole run; 1, every video
   repeating until tapped (Warm Gun's own); and the desktop's group loops,
-  Seed (the video's action done by its other subjects) and Action (its subject
-  doing other actions), grouped over the videos' records exactly as
-  `fun_time/media_metadata.py` groups them. A group holds only
-  videos the catalog has, however long the record of one that left is kept. A
-  group loop re-seats the
-  playlist with the video on screen first, which never restarts; a group of
-  one is no loop, so its stop is grayed out; nothing that arrives from pCloud
-  ends a loop but the group shrinking to one, which says "Loop off"; and on the Mac E steps the four
-  clockwise round the control, passing a group stop with nothing to loop.
-  Fun Time's E walks three stops with no 1; the owner ruled on 2026-10-16
-  that these four are right and Fun Time's cycle is the one to change.
+  Seed (the video's action done by its other subjects) and Action (its
+  subject doing other actions), grouped as `video_names_and_groups.json`
+  says, a file Origenerator writes beside the gallery's, keyed by each
+  video's path from the library root and holding its `name`, its
+  `action_group` and its `seed_group`: ids that mean nothing in themselves
+  and are equal when videos belong together (the owner's ask, 2026-12-28,
+  after a copy of the grouping rule here had missed a case funestra's has).
+  Until that file is there they are grouped over their records as
+  `fun_time/media_metadata.py` did. A group holds only videos the catalog
+  has, however long the record of one that left is kept. A group loop
+  re-seats the playlist with the video on screen first, which never
+  restarts; a group of one is no loop, so its stop is grayed out; nothing
+  that arrives from pCloud ends a loop but the group shrinking to one, which
+  says "Loop off"; and on the Mac E steps the four clockwise round the
+  control, passing a group stop with nothing to loop. Fun Time's E walks
+  three stops with no 1; the owner ruled on 2026-10-16 that these four are
+  right and Fun Time's cycle is the one to change.
 - **Ordering.** Shuffle is the desktop's watch-weighted Efraimidis–Spirakis
   shuffle with probabilistic inclusion; the weight is read, never computed:
   Evolver sums what Fun Time and Warm Gun each completed, skipped and locked,

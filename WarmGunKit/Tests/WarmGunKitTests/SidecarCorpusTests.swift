@@ -77,4 +77,22 @@ import Testing
         #expect(saved.galleryIsStale(listed(1_500), reading: gallery))
         #expect(saved.galleryIsStale(listed(1_000), reading: GalleryRecords(videoPaths: [Self.one, Self.two])))
     }
+
+    @Test func theNamesAndGroupsAreKeptFromOneRunToTheNextAndFetchedAgainOnceWrittenSince() throws {
+        func listed(_ written: Double) -> LibraryFile {
+            LibraryFile(path: VideoNamesAndGroups.fileName, fileID: 9, size: 100,
+                        modified: Date(timeIntervalSince1970: written), duration: nil, videoCodec: nil, width: nil, height: nil)
+        }
+        var corpus = SidecarCorpus()
+        #expect(corpus.namesAndGroups == nil)
+        #expect(corpus.namesAndGroupsAreStale(listed(1_000)))
+
+        corpus.keepNamesAndGroups(VideoNamesAndGroupsTests.file([Self.one: ["name": "An invented name"]]),
+                                  written: Date(timeIntervalSince1970: 1_000))
+        let saved = try JSONDecoder().decode(SidecarCorpus.self, from: JSONEncoder().encode(corpus))
+
+        #expect(saved.namesAndGroups?.name(of: Self.one) == "An invented name")
+        #expect(!saved.namesAndGroupsAreStale(listed(1_000)))
+        #expect(saved.namesAndGroupsAreStale(listed(1_500)))
+    }
 }

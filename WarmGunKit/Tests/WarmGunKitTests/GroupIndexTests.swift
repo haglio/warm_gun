@@ -4,7 +4,7 @@ import Testing
 
 extension GroupIndex {
     init(sidecars: [String: Sidecar]) {
-        self.init(videos: Set(sidecars.keys), sidecars: sidecars)
+        self.init(videos: Set(sidecars.keys), sidecars: sidecars, filed: nil)
     }
 }
 
@@ -205,7 +205,7 @@ extension GroupIndexTests {
         let index = GroupIndex(videos: [one], sidecars: [
             one: Sidecar(video: Self.sidecar(action: "alpha").video, labels: ["Alpha"], sourceImage: nil),
             gone: Sidecar(video: Self.sidecar(action: "beta").video, labels: ["Beta"], sourceImage: nil),
-        ])
+        ], filed: nil)
         #expect(!index.canLoop(.action, from: one))
         #expect(index.actionVideos(of: one) == [one])
         #expect(index.labelNames == ["Alpha"])

@@ -28,19 +28,13 @@ enum MetadataFetcher {
         return branches
     }
 
-    static func galleryFile(client: PCloudClient, libraryPath: String) async -> LibraryFile? {
-        let files: [LibraryFile]
+    static func warmGunsOwnFiles(client: PCloudClient, libraryPath: String) async -> [LibraryFile] {
         do {
-            files = try await client.listLibrary(path: GalleryRecords.folder(inLibrary: libraryPath), recursive: false)
+            return try await client.listLibrary(path: GalleryRecords.folder(inLibrary: libraryPath), recursive: false)
         } catch {
             log.error("Warm Gun's folder in the library would not list: \(error.localizedDescription)")
-            return nil
+            return []
         }
-        guard let file = files.first(where: { $0.path == GalleryRecords.fileName }) else {
-            log.notice("no gallery file in Warm Gun's folder in the library")
-            return nil
-        }
-        return file
     }
 
     static func fetch(client: PCloudClient, files: [LibraryFile]) async -> [String: Data] {
