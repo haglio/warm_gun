@@ -34,7 +34,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var loopMode: LoopMode = .all
     @Published private(set) var trashedEmpty = false
 
-    @Published private var groupIndex = GroupIndex(sidecars: [:])
+    @Published private var groupIndex = GroupIndex(videos: [], sidecars: [:])
     private var weights = WatchWeights()
     private var corpus = SidecarCorpus()
     private var refreshedMetadata = false
@@ -356,7 +356,10 @@ final class AppModel: ObservableObject {
             let changed = fresh != catalog
             catalog = fresh
             videosByPath = Dictionary(uniqueKeysWithValues: fresh.videos.map { ($0.path, $0) })
-            if changed { persistCatalog() }
+            if changed {
+                persistCatalog()
+                adopt(corpus)
+            }
             phase = .ready
             refreshMetadata()
             if !rebuildIfStale(), changed {
@@ -465,7 +468,7 @@ final class AppModel: ObservableObject {
     private func adopt(_ corpus: SidecarCorpus) {
         self.corpus = corpus
         let sidecars = corpus.sidecars
-        groupIndex = GroupIndex(sidecars: sidecars)
+        groupIndex = GroupIndex(videos: Set(videosByPath.keys), sidecars: sidecars)
         weights = WatchWeights(sidecars: sidecars)
         let flagged = Set(sidecars.filter(\.value.favorite).keys.compactMap(LibraryPaths.favoriteKey(forVideo:)))
         let before = favorites
