@@ -47,9 +47,11 @@ not alone.
   and Origenerator copies it into one file among Warm Gun's own data,
   `app_data/warm_gun/gallery_records.json`, keyed by each enhanced copy's path from the
   library root and shaped as a sidecar per video; an AI original takes the
-  record of its enhanced copy. Every other video's record is its sidecar,
+  record of its enhanced copy, or the one under its own path when it has no
+  enhanced copy (2026-12-28: without that, those videos had no actions). Every other video's record is its sidecar,
   `metadata/` followed by the video's path below `items/`, as `.json`. The phone fetches that
-  file whenever the mirror lists it as written since it was kept, takes
+  file whenever the mirror lists it as written since it was kept, or a video
+  is there now that it was not read for, takes
   every AI video's record from it, and fetches sidecars only for the other
   videos, whether or not the file is there.
 - **What type a video is comes from the desktop.** Its record carries one of

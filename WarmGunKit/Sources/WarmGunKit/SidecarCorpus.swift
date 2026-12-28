@@ -4,6 +4,7 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     public private(set) var records: [String: Data]
     private var written: [String: Date]
     private var galleryWritten: Date?
+    private var galleryRead: Set<String> = []
 
     public init() {
         records = [:]
@@ -11,7 +12,7 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case records, written, galleryWritten
+        case records, written, galleryWritten, galleryRead
     }
 
     public init(from decoder: Decoder) throws {
@@ -19,6 +20,7 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
         records = try c.decode([String: Data].self, forKey: .records)
         written = try c.decodeIfPresent([String: Date].self, forKey: .written) ?? [:]
         galleryWritten = try c.decodeIfPresent(Date.self, forKey: .galleryWritten)
+        galleryRead = try c.decodeIfPresent(Set<String>.self, forKey: .galleryRead) ?? []
     }
 
     public var sidecars: [String: Sidecar] {
@@ -32,7 +34,7 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     }
 
     public mutating func keepGallery(_ file: Data, read gallery: GalleryRecords, written when: Date) {
-        for video in gallery.videosByKey.values {
+        for video in gallery.videos {
             records[video] = nil
             written[video] = nil
         }
@@ -40,10 +42,12 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
             keep(record, for: video, written: when)
         }
         galleryWritten = when
+        galleryRead = gallery.videos
     }
 
-    public func galleryIsStale(_ listed: LibraryFile) -> Bool {
-        galleryWritten.map { listed.modified > $0 } ?? true
+    public func galleryIsStale(_ listed: LibraryFile, reading gallery: GalleryRecords) -> Bool {
+        guard let galleryWritten, gallery.videos.isSubset(of: galleryRead) else { return true }
+        return listed.modified > galleryWritten
     }
 
     public func stale(in branch: SurveyedBranch) -> [LibraryFile] {

@@ -61,19 +61,20 @@ import Testing
         #expect(corpus.sidecars[scene]?.favorite == true)
     }
 
-    @Test func theGallerysFileIsFetchedAgainOnlyWhenTheMirrorListsItAsWrittenSinceItWasKept() throws {
+    @Test func theGallerysFileIsFetchedAgainOnlyWhenWrittenSinceItWasKeptOrForAVideoItWasNotReadFor() throws {
         let gallery = GalleryRecords(videoPaths: [Self.one])
         func listed(_ written: Double) -> LibraryFile {
             LibraryFile(path: "gallery_records.json", fileID: 9, size: 100, modified: Date(timeIntervalSince1970: written),
                         duration: nil, videoCodec: nil, width: nil, height: nil)
         }
         var corpus = SidecarCorpus()
-        #expect(corpus.galleryIsStale(listed(1_000)))
+        #expect(corpus.galleryIsStale(listed(1_000), reading: gallery))
 
         corpus.keepGallery(Data("{}".utf8), read: gallery, written: Date(timeIntervalSince1970: 1_000))
         let saved = try JSONDecoder().decode(SidecarCorpus.self, from: JSONEncoder().encode(corpus))
 
-        #expect(!saved.galleryIsStale(listed(1_000)))
-        #expect(saved.galleryIsStale(listed(1_500)))
+        #expect(!saved.galleryIsStale(listed(1_000), reading: gallery))
+        #expect(saved.galleryIsStale(listed(1_500), reading: gallery))
+        #expect(saved.galleryIsStale(listed(1_000), reading: GalleryRecords(videoPaths: [Self.one, Self.two])))
     }
 }
