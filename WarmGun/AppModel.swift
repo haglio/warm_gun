@@ -511,13 +511,10 @@ final class AppModel: ObservableObject {
     }
 
     private func followTheLoopsGroup() {
-        guard loopMode.isGroup else { return }
         let before = session
-        if let current = session.current, let videos = groupIndex.group(loopMode, of: current) {
-            session.follow(videos.filter { !trash.contains($0) })
-        }
-        if session.playlist.count < 2 {
-            setLoop(.all)
+        let loop = session.follow(loopMode, in: groupIndex, leavingOut: trash)
+        if loop != loopMode {
+            setLoop(loop)
         } else if session != before {
             sync()
         }
@@ -1247,14 +1244,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private struct PersistedState: Codable {
-        var favorites: Favorites
-        var trash: Set<String>?
-        var playlist: [String]
-        var index: Int
-        var locked: Bool?
-    }
-
     private var catalogURL: URL { stateDirectory.appendingPathComponent("catalog.json") }
     private var sidecarsURL: URL { stateDirectory.appendingPathComponent("sidecars.json") }
     private var stateURL: URL { stateDirectory.appendingPathComponent("state.json") }
@@ -1267,9 +1256,7 @@ final class AppModel: ObservableObject {
 
     private func persistState() {
         guard stateLoaded else { return }
-        let state = PersistedState(favorites: favorites, trash: trash,
-                                   playlist: session.playlist, index: session.index,
-                                   locked: session.locked)
+        let state = SavedState(favorites: favorites, trash: trash, session: session)
         if let data = try? JSONEncoder().encode(state) {
             try? data.write(to: stateURL, options: .atomic)
         }
@@ -1294,11 +1281,10 @@ final class AppModel: ObservableObject {
 
     private func restoreSession() {
         guard let data = try? Data(contentsOf: stateURL),
-              let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
+              let state = try? JSONDecoder().decode(SavedState.self, from: data) else { return }
         favorites = state.favorites
-        trash = state.trash ?? []
-        session = Session(restoring: state.playlist, at: state.index, locked: state.locked ?? false,
-                          keeping: Set(videosByPath.keys))
+        trash = state.trash
+        session = state.session(keeping: Set(videosByPath.keys))
     }
 
     private func persistSoon() {

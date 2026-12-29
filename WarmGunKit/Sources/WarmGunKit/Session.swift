@@ -88,8 +88,13 @@ public struct Session: Equatable, Sendable {
         if !known.contains(current) { locked = false }
     }
 
-    public mutating func follow(_ group: [String]) {
-        if Set(group) != Set(playlist) { replacePlaylist(group) }
+    public mutating func follow(_ loop: LoopMode, in groups: GroupIndex, leavingOut trash: Set<String>) -> LoopMode {
+        guard loop.isGroup else { return loop }
+        if let current, let videos = groups.group(loop, of: current)?.filter({ !trash.contains($0) }),
+           Set(videos) != Set(playlist) {
+            replacePlaylist(videos)
+        }
+        return playlist.count > 1 ? loop : .all
     }
 
     public func resumption(currentFits: Bool, looping mode: LoopMode) -> Resumption {
