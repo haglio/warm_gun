@@ -15,7 +15,7 @@ struct PlayerView: View {
                 Color.black.ignoresSafeArea()
                 VideoSurface(stack: model.videoStack)
                     .ignoresSafeArea()
-                TapLayer { action in
+                TapLayer(safeTop: geometry.safeAreaInsets.top) { action in
                     model.tap(action)
                     if showingControls { keepControlsAlive() }
                 } onPress: { action, phase in
@@ -406,6 +406,7 @@ private struct KeyboardShortcuts: View {
 
 private struct TapLayer: View {
     @EnvironmentObject private var model: AppModel
+    let safeTop: CGFloat
     let onAction: (TapAction) -> Void
     let onPress: (TapAction, PressPhase) -> Void
     let onCenterTap: () -> Void
@@ -432,8 +433,7 @@ private struct TapLayer: View {
                     DragGesture(minimumDistance: 0)
                         .updating($pressing) { drag, pressing, _ in
                             guard pressing == nil else { return }
-                            let action = action(at: drag.startLocation, in: geometry.size)
-                            if HeldPress.holdable.contains(action) { pressing = action }
+                            pressing = holdable(at: drag.startLocation, in: geometry.size)
                         }
                         .onChanged { drag in
                             guard let moved = touch.drag(from: ScreenPoint(drag.startLocation),
@@ -445,8 +445,7 @@ private struct TapLayer: View {
                         }
                         .onEnded { drag in
                             let phase = touch.lift(after: ScreenSize(drag.translation))
-                            let action = action(at: drag.startLocation, in: geometry.size)
-                            guard HeldPress.holdable.contains(action) else { return }
+                            guard let action = holdable(at: drag.startLocation, in: geometry.size) else { return }
                             onPress(action, phase)
                         }
                 )
@@ -466,9 +465,9 @@ private struct TapLayer: View {
                 .simultaneousGesture(
                     SpatialTapGesture()
                         .onEnded { tap in
-                            guard touch.countsAsATap else { return }
-                            let action = action(at: tap.location, in: geometry.size)
-                            if HeldPress.holdable.contains(action) { return }
+                            guard touch.countsAsATap,
+                                  let action = action(at: tap.location, in: geometry.size),
+                                  !HeldPress.holdable.contains(action) else { return }
                             if action == .center {
                                 pendingCenter?.cancel()
                                 pendingCenter = Task {
@@ -492,8 +491,12 @@ private struct TapLayer: View {
         if let pressing { onPress(pressing, .dropped) }
     }
 
-    private func action(at point: CGPoint, in size: CGSize) -> TapAction {
-        TapZones(screen: ScreenSize(size)).action(at: ScreenPoint(point))
+    private func holdable(at point: CGPoint, in size: CGSize) -> TapAction? {
+        action(at: point, in: size).flatMap { HeldPress.holdable.contains($0) ? $0 : nil }
+    }
+
+    private func action(at point: CGPoint, in size: CGSize) -> TapAction? {
+        TapZones(screen: ScreenSize(size), safeTop: safeTop).action(at: ScreenPoint(point))
     }
 }
 

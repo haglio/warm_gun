@@ -36,4 +36,8 @@ public struct ScreenArea: Equatable, Sendable {
         self.width = width
         self.height = height
     }
+
+    public func contains(_ spot: ScreenPoint) -> Bool {
+        spot.x >= x && spot.x < x + width && spot.y >= y && spot.y < y + height
+    }
 }
