@@ -142,6 +142,13 @@ not alone.
   normal speed, or stays paused if it was paused, and is no previous or next.
   A hold that runs off the end ends the video as playing would; one that
   reaches the start waits there.
+- **Two fingers apart zoom in on the spot between them**, up to eight times,
+  and together zoom out, never below the whole video, with the Funestras'
+  wheel arithmetic (`VideoZoom`). While zoomed, one finger dragging moves
+  the video, stopping at its edges; a drag past the tap slop is no tap and
+  no hold, and a press already playing fast goes on playing fast. The next
+  video starts at full size and a repeating one keeps its zoom, as in Fun
+  Time.
 - **The controls appear over the video** at a center tap, or when a pointer
   moves, and go six seconds after the last touch. Top left, Videos and
   Genau's flicks each go in and out on their own, so both can play together

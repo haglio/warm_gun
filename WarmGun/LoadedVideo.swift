@@ -65,6 +65,8 @@ final class LoadedVideo {
 
     var isStalled: Bool { player.timeControlStatus == .waitingToPlayAtSpecifiedRate }
 
+    func fit(on screen: CGSize) -> VideoFit { VideoFit(screen: ScreenSize(screen), video: ScreenSize(item.presentationSize)) }
+
     func play() {
         guard let flickRate, item.canPlayReverse else { player.play(); return }
         player.rate = -flickRate

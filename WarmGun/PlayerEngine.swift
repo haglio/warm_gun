@@ -22,6 +22,9 @@ final class PlayerEngine {
 
     init() {
         Platform.configurePlaybackToMixWithOtherAudio()
+        stack.spreadOfTheFront = { [weak self] screen in
+            self?.spreadOfTheFront(on: screen) ?? CGRect(origin: .zero, size: screen)
+        }
     }
 
     var onScreen: String? { swap.onScreen?.path }
@@ -46,6 +49,26 @@ final class PlayerEngine {
     func clear() {
         swap = VideoSwap()
         carryOut()
+    }
+
+    var zoomedIn: Bool { swap.zoom.isIn }
+
+    func pinch(by scale: Double, at spot: ScreenPoint) {
+        guard let front else { return }
+        swap.zoom = swap.zoom.pinched(by: scale, at: spot, over: front.fit(on: stack.bounds.size))
+        stack.setNeedsLayout()
+    }
+
+    func drag(by moved: ScreenSize) {
+        guard let front else { return }
+        swap.zoom = swap.zoom.dragged(by: moved, over: front.fit(on: stack.bounds.size))
+        stack.setNeedsLayout()
+    }
+
+    private func spreadOfTheFront(on screen: CGSize) -> CGRect? {
+        guard let fit = front?.fit(on: screen) else { return nil }
+        swap.zoom = swap.zoom.keptOnScreen(over: fit)
+        return CGRect(swap.zoom.screenSpread(over: fit))
     }
 
     func pause() {

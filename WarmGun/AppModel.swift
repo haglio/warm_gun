@@ -631,6 +631,16 @@ final class AppModel: ObservableObject {
         fastPlay = nil
     }
 
+    var zoomedIn: Bool { engine.zoomedIn }
+
+    func pinch(by scale: Double, at spot: ScreenPoint) {
+        engine.pinch(by: scale, at: spot)
+    }
+
+    func drag(by moved: ScreenSize) {
+        engine.drag(by: moved)
+    }
+
     func togglePause() {
         paused.toggle()
         if paused {
