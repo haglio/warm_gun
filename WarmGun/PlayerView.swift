@@ -15,7 +15,7 @@ struct PlayerView: View {
                 Color.black.ignoresSafeArea()
                 VideoSurface(stack: model.videoStack)
                     .ignoresSafeArea()
-                TapLayer(safeTop: geometry.safeAreaInsets.top) { action in
+                TapLayer(safe: SafeEdges(geometry.safeAreaInsets), controlsShown: showingControls) { action in
                     model.tap(action)
                     if showingControls { keepControlsAlive() }
                 } onPress: { action, phase in
@@ -406,7 +406,8 @@ private struct KeyboardShortcuts: View {
 
 private struct TapLayer: View {
     @EnvironmentObject private var model: AppModel
-    let safeTop: CGFloat
+    let safe: SafeEdges
+    let controlsShown: Bool
     let onAction: (TapAction) -> Void
     let onPress: (TapAction, PressPhase) -> Void
     let onCenterTap: () -> Void
@@ -496,8 +497,12 @@ private struct TapLayer: View {
     }
 
     private func action(at point: CGPoint, in size: CGSize) -> TapAction? {
-        TapZones(screen: ScreenSize(size), safeTop: safeTop).action(at: ScreenPoint(point))
+        TapZones(screen: ScreenSize(size), safe: safe, controlsShown: controlsShown).action(at: ScreenPoint(point))
     }
+}
+
+private extension SafeEdges {
+    init(_ insets: EdgeInsets) { self.init(top: insets.top, left: insets.leading, right: insets.trailing) }
 }
 
 private struct TrailingWrap: Layout {
