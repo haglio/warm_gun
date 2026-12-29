@@ -6,13 +6,15 @@ public struct SavedState: Codable, Equatable, Sendable {
     private let playlist: [String]
     private let index: Int
     private let locked: Bool
+    private let loop: LoopMode?
 
-    public init(favorites: Favorites, trash: Set<String>, session: Session) {
+    public init(favorites: Favorites, trash: Set<String>, session: Session, looping mode: LoopMode) {
         self.favorites = favorites
         self.trash = trash
         playlist = session.playlist
         index = session.index
         locked = session.locked
+        loop = mode.isGroup ? mode : nil
     }
 
     public init(from decoder: Decoder) throws {
@@ -22,6 +24,11 @@ public struct SavedState: Codable, Equatable, Sendable {
         playlist = try c.decode([String].self, forKey: .playlist)
         index = try c.decode(Int.self, forKey: .index)
         locked = try c.decodeIfPresent(Bool.self, forKey: .locked) ?? false
+        loop = try? c.decode(LoopMode.self, forKey: .loop)
+    }
+
+    public func loopMode(orElse chosen: LoopMode) -> LoopMode {
+        loop ?? chosen
     }
 
     public func session(keeping known: Set<String>) -> Session {

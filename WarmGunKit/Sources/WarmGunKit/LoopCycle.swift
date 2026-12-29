@@ -1,6 +1,6 @@
 import Foundation
 
-public enum LoopMode: String, CaseIterable, Sendable {
+public enum LoopMode: String, CaseIterable, Codable, Sendable {
     case all, single, seed, action
 
     public var isGroup: Bool { self == .seed || self == .action }
