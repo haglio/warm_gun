@@ -108,3 +108,31 @@ extension GroupIndexTests {
         #expect(index.geometriesByPath == [Self.one: .landscape, Self.two: .portrait])
     }
 }
+
+extension GroupIndexTests {
+    static func looping(_ mode: LoopMode, from path: String, in index: GroupIndex) -> Session {
+        Session(playlist: index.group(mode, of: path)!)
+    }
+
+    @Test func aLoopGoesOnUntouchedWhenANewCopyOfTheFileGivesItsGroupAnotherId() {
+        let before = Self.groups([Self.one: ["action_group": "x"], Self.two: ["action_group": "x"], Self.three: ["action_group": "y"]])
+        let after = Self.groups([Self.one: ["action_group": "z"], Self.two: ["action_group": "z"], Self.three: ["action_group": "x"]])
+        var session = Self.looping(.action, from: Self.one, in: before)
+        session.advance()
+        session.follow(after.actionVideos(of: Self.two))
+        #expect(session.playlist == [Self.one, Self.two])
+        #expect(session.current == Self.two)
+    }
+
+    @Test func aLoopTakesTheGroupItsVideoOnScreenIsInOnceANewCopyPutsItWithOthers() {
+        let before = Self.groups([Self.one: ["seed_group": "x"], Self.two: ["seed_group": "x"], Self.three: ["seed_group": "y"]])
+        let after = Self.groups([Self.one: ["seed_group": "x"], Self.two: ["seed_group": "y"], Self.three: ["seed_group": "y"]])
+        var session = Self.looping(.seed, from: Self.one, in: before)
+        session.advance()
+        session.setLocked(true)
+        session.follow(after.seedVideos(of: Self.two))
+        #expect(session.playlist == [Self.two, Self.three])
+        #expect(session.current == Self.two)
+        #expect(session.locked)
+    }
+}
