@@ -21,7 +21,7 @@ actor VideoCache {
         return support.appendingPathComponent("Clips", isDirectory: true)
     }
 
-    func fileURL(for path: String) -> URL {
+    nonisolated func fileURL(for path: String) -> URL {
         directory.appendingPathComponent(Self.fileName(for: path))
     }
 

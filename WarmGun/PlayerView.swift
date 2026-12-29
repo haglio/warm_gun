@@ -13,10 +13,8 @@ struct PlayerView: View {
             let landscape = geometry.size.width > geometry.size.height
             ZStack {
                 Color.black.ignoresSafeArea()
-                VideoSurface(player: model.player) { ready in
-                    model.setLayerReady(ready)
-                }
-                .ignoresSafeArea()
+                VideoSurface(stack: model.videoStack)
+                    .ignoresSafeArea()
                 TapLayer { action in
                     model.tap(action)
                     if showingControls { keepControlsAlive() }
@@ -35,8 +33,7 @@ struct PlayerView: View {
                         .foregroundStyle(.white.opacity(0.85))
                 } else if model.phase == .indexing
                             || (model.showing == nil && model.waitingFor != nil)
-                            || model.buffering
-                            || (model.showing != nil && !model.layerReady) {
+                            || model.buffering {
                     VStack(spacing: 12) {
                         ProgressView()
                             .controlSize(.large)

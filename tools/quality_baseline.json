@@ -1,10 +1,9 @@
 {
   "prose_lines": {
-    "WarmGun/AppModel.swift": 3,
+    "WarmGun/AppModel.swift": 2,
     "WarmGun/Metadata.swift": 2,
     "WarmGun/PCloudClient.swift": 1,
-    "WarmGun/Platform.swift": 8,
-    "WarmGun/PlayerEngine.swift": 4,
+    "WarmGun/Platform.swift": 6,
     "WarmGun/PlayerView.swift": 2,
     "WarmGun/Prefetcher.swift": 2,
     "WarmGun/Settings.swift": 2,

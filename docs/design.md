@@ -108,11 +108,14 @@ not alone.
   cached by file id (the trash gesture renames paths) until a minute before
   expiry, and a fetch refused on a link the cache believed in means
   "re-link and retry", never "the video is gone".
-- **The player holds two videos**, the one on screen and the one staged
-  after it, the same two-entry window the desktop satellite keeps in mpv,
-  so auto-advance is a roll-on. Navigating to a video not yet on disk keeps
-  the old video looping under a spinner; a change of filters clears it,
-  so the switch is seen to land.
+- **The player holds two videos**, the one on screen and the one coming
+  after it, each in a player and a layer of its own. The coming one is
+  prepared behind the one on screen, and takes its place in one step once it
+  is downloaded, its first frame is ready to draw and its size is known
+  (`VideoSwap`). Until 2026-12-29 one player was emptied and refilled in
+  front of him. Until the swap the previous video plays on, starting over if
+  it ends; one sent to Trash, or left behind by a change of filters, leaves
+  the screen at once.
 - **A video that will not come, or a scene whose stream link will not come, is
   stepped past only on its third refusal**,
   and after five such skips in a row the run holds and keeps retrying: a
