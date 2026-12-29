@@ -221,77 +221,49 @@ private struct WholeScreenClaim: ViewModifier {
 }
 #endif
 
-/// AVPlayerLayer's isReadyForDisplay is the only signal that does not lie during a big file's
-/// black opening seconds.
 #if os(iOS)
 struct VideoSurface: UIViewRepresentable {
-    let player: AVPlayer
-    let onReadyForDisplay: (Bool) -> Void
+    let stack: VideoStack
 
-    func makeUIView(context: Context) -> PlayerLayerView {
-        let view = PlayerLayerView()
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
-        view.backgroundColor = .black
-        view.observeReadiness(onReadyForDisplay)
-        return view
-    }
+    func makeUIView(context: Context) -> VideoStackView { VideoStackView(stack) }
 
-    func updateUIView(_ uiView: PlayerLayerView, context: Context) {
-        if uiView.playerLayer.player !== player { uiView.playerLayer.player = player }
-    }
+    func updateUIView(_ view: VideoStackView, context: Context) {}
 
-    final class PlayerLayerView: UIView {
-        override static var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-        private var readiness: NSKeyValueObservation?
+    final class VideoStackView: UIView {
+        private let stack: VideoStack
 
-        func observeReadiness(_ onChange: @escaping (Bool) -> Void) {
-            readiness = playerLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { layer, _ in
-                let ready = layer.isReadyForDisplay
-                DispatchQueue.main.async { onChange(ready) }
-            }
-        }
-    }
-}
-#else
-struct VideoSurface: NSViewRepresentable {
-    let player: AVPlayer
-    let onReadyForDisplay: (Bool) -> Void
-
-    func makeNSView(context: Context) -> PlayerLayerView {
-        let view = PlayerLayerView()
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
-        view.observeReadiness(onReadyForDisplay)
-        return view
-    }
-
-    func updateNSView(_ nsView: PlayerLayerView, context: Context) {
-        if nsView.playerLayer.player !== player { nsView.playerLayer.player = player }
-    }
-
-    final class PlayerLayerView: NSView {
-        let playerLayer = AVPlayerLayer()
-        private var readiness: NSKeyValueObservation?
-
-        init() {
+        init(_ stack: VideoStack) {
+            self.stack = stack
             super.init(frame: .zero)
-            wantsLayer = true
-            playerLayer.backgroundColor = NSColor.black.cgColor
-            layer = playerLayer
+            backgroundColor = .black
+            layer.masksToBounds = true
+            layer.addSublayer(stack)
         }
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { nil }
 
-        func observeReadiness(_ onChange: @escaping (Bool) -> Void) {
-            readiness = playerLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { layer, _ in
-                let ready = layer.isReadyForDisplay
-                DispatchQueue.main.async { onChange(ready) }
-            }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            stack.frame = bounds
         }
     }
+}
+#else
+struct VideoSurface: NSViewRepresentable {
+    let stack: VideoStack
+
+    func makeNSView(context: Context) -> NSView {
+        stack.backgroundColor = NSColor.black.cgColor
+        stack.masksToBounds = true
+        stack.isGeometryFlipped = true
+        let view = NSView()
+        view.layer = stack
+        view.wantsLayer = true
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
 }
 #endif
 

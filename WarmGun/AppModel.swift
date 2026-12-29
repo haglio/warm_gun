@@ -1,4 +1,3 @@
-import AVFoundation
 import Foundation
 import WarmGunKit
 
@@ -51,8 +50,6 @@ final class AppModel: ObservableObject {
     private var heldPress: HeldPress?
     private var holdTimer: Task<Void, Never>?
     @Published private(set) var listening = false
-    /// AVPlayer's rate reads as playing through a big file's black first seconds; the layer does not.
-    @Published private(set) var layerReady = false
     @Published private(set) var buffering = false
     private var bufferingTask: Task<Void, Never>?
     @Published private(set) var waitingFor: String?
@@ -61,7 +58,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var loginForm = LoginState()
 
     private let engine = PlayerEngine()
-    var player: AVPlayer { engine.player }
+    var videoStack: VideoStack { engine.stack }
     private let cache: VideoCache
     private let stateDirectory: URL
     let overlay: ContentOverlay
@@ -83,7 +80,7 @@ final class AppModel: ObservableObject {
     private var persistTask: Task<Void, Never>?
     private var videosByPath: [String: Video] = [:]
     private var rng = SystemRandomNumberGenerator()
-    private var clearOnNextWait = false
+    private var keepsThePrevious = true
     private var messageTask: Task<Void, Never>?
     private let listener = VoiceListener()
     private var hearing = VoiceHearing()
@@ -111,12 +108,12 @@ final class AppModel: ObservableObject {
         settings = Settings.load()
         loopMode = settings.loopVideo ? .single : .all
         try? FileManager.default.createDirectory(at: stateDirectory, withIntermediateDirectories: true)
-        engine.onAdvanced = { [weak self] url in self?.advanced(to: url) }
+        engine.onSwapped = { [weak self] in self?.seeWhatIsOnScreen() }
         engine.onFinished = { [weak self] in self?.finished() }
         engine.onBuffering = { [weak self] stalled in self?.buffering(stalled) }
         engine.onProgress = { [weak self] seconds, duration in self?.progressed(seconds, of: duration) }
         engine.onFastPlayCut = { [weak self] in self?.fastPlayCut() }
-        engine.onItemFailed = { [weak self] url in self?.itemFailed(url) }
+        engine.onItemFailed = { [weak self] path in self?.itemFailed(path) }
     }
 
     nonisolated static var defaultStateDirectory: URL {
@@ -265,6 +262,7 @@ final class AppModel: ObservableObject {
         client = nil
         prefetcher = nil
         engine.clear()
+        seeWhatIsOnScreen()
         lastProblem = problem
         loginForm = LoginState()
         phase = .needsLogin
@@ -552,7 +550,7 @@ final class AppModel: ObservableObject {
                 session.playFile(nearby)
             }
         }
-        clearOnNextWait = session.current != before
+        keepsThePrevious = session.current == before
         sync()
     }
 
@@ -616,25 +614,20 @@ final class AppModel: ObservableObject {
         holdTimer?.cancel()
         heldPress = nil
         fastPlay = nil
-        engine.endFastPlay(paused: paused)
+        engine.endFastPlay()
     }
 
     private func pressHeld() {
         guard var held = heldPress, let rate = held.held(at: Date()), showing != nil else { return }
         heldPress = held
-        let time = player.currentTime().seconds
-        let duration = player.currentItem?.duration.seconds ?? .nan
-        fastPlay = FastPlayReadout(backward: rate < 0, text: FastPlay.readout(at: time, of: duration))
-        engine.playFast(rate, paused: paused)
+        fastPlay = FastPlayReadout(backward: rate < 0,
+                                   text: FastPlay.readout(at: engine.seconds, of: engine.duration))
+        engine.playFast(rate)
     }
 
     private func fastPlayCut() {
         heldPress?.videoChanged()
         fastPlay = nil
-    }
-
-    func setLayerReady(_ ready: Bool) {
-        if layerReady != ready { layerReady = ready }
     }
 
     func togglePause() {
@@ -1030,61 +1023,61 @@ final class AppModel: ObservableObject {
         Task { await prefetcher.replan(plan, generation: generation) }
         guard let current = session.current else {
             engine.clear()
-            showing = nil
-            waitingFor = nil
+            seeWhatIsOnScreen()
             return
         }
-        let flick = LibraryPaths.isGenauFlick(current)
-        let loop = flick || holdingTheVideo
-        if let video = videosByPath[current], video.streams, !cached.contains(current) {
-            waitingFor = nil
-            showing = current
-            if streamAsking != current && streamRetrying != current {
-                streamAsking = current
-                Task {
-                    var url: URL?
-                    var refusal: Error?
-                    do { url = try await prefetcher.streamURL(for: video) } catch { refusal = error }
-                    if streamAsking == current { streamAsking = nil }
-                    guard session.current == current else { return }
-                    guard let url else {
-                        if (refusal as? PCloudError)?.isLoginRequired == true {
-                            loginRanOut()
-                        } else {
-                            streamRefused(current)
-                        }
-                        return
-                    }
-                    streamRefusals[current] = nil
-                    fetchFailures.fetched()
-                    engine.show(current: url, next: nil, loop: loop, autoplay: !self.paused, pacedAsAFlick: flick)
-                }
-            }
-            persistSoon()
+        if !paused, onScreen, !engine.playing { engine.resume() }
+        let keepingThePrevious = keepsThePrevious
+        keepsThePrevious = true
+        if let video = engine.loaded(current) ?? (cached.contains(current) ? downloaded(current) : nil) {
+            show(video, keepingThePrevious: keepingThePrevious)
             return
         }
-        guard cached.contains(current) else {
-            if clearOnNextWait {
-                engine.clear()
-                showing = nil
-            } else {
-                engine.holdCurrent()
-            }
-            waitingFor = current
-            return
-        }
-        clearOnNextWait = false
-        waitingFor = nil
-        showing = current
-        let staged = session.staged.flatMap { cached.contains($0) ? $0 : nil }
+        engine.waitForADownload(keepingThePrevious: keepingThePrevious)
+        seeWhatIsOnScreen()
+        if let video = videosByPath[current], video.streams { stream(video, from: prefetcher) }
+    }
+
+    private func show(_ video: PlayableVideo, keepingThePrevious: Bool = true) {
+        engine.show(video, then: session.staged.flatMap { cached.contains($0) ? downloaded($0) : nil },
+                    repeats: LibraryPaths.isGenauFlick(video.path) || holdingTheVideo,
+                    keepingThePrevious: keepingThePrevious)
+        seeWhatIsOnScreen()
+        Task { await cache.markUsed(video.path) }
+        persistSoon()
+    }
+
+    private func stream(_ video: Video, from prefetcher: Prefetcher) {
+        guard streamAsking != video.path, streamRetrying != video.path else { return }
+        streamAsking = video.path
         Task {
-            let currentURL = await cache.fileURL(for: current)
-            var nextURL: URL?
-            if let staged { nextURL = await cache.fileURL(for: staged) }
-            await cache.markUsed(current)
-            engine.show(current: currentURL, next: nextURL, loop: loop, autoplay: !self.paused, pacedAsAFlick: flick)
+            var url: URL?
+            var refusal: Error?
+            do { url = try await prefetcher.streamURL(for: video) } catch { refusal = error }
+            if streamAsking == video.path { streamAsking = nil }
+            guard session.current == video.path else { return }
+            guard let url else {
+                if (refusal as? PCloudError)?.isLoginRequired == true {
+                    loginRanOut()
+                } else {
+                    streamRefused(video.path)
+                }
+                return
+            }
+            streamRefusals[video.path] = nil
+            fetchFailures.fetched()
+            show(PlayableVideo(path: video.path, url: url))
         }
         persistSoon()
+    }
+
+    private func downloaded(_ path: String) -> PlayableVideo {
+        PlayableVideo(path: path, url: cache.fileURL(for: path))
+    }
+
+    private func seeWhatIsOnScreen() {
+        showing = engine.onScreen
+        waitingFor = session.current == showing ? nil : session.current
     }
 
     private func streamRefused(_ path: String) {
@@ -1108,13 +1101,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func advanced(to url: URL) {
-        if let staged = session.staged, url.lastPathComponent == VideoCache.fileName(for: staged) {
-            session.advance()
-        }
-        sync()
-    }
-
     private func buffering(_ stalled: Bool) {
         bufferingTask?.cancel()
         guard stalled else { buffering = false; return }
@@ -1130,11 +1116,9 @@ final class AppModel: ObservableObject {
         sync()
     }
 
-    private func itemFailed(_ url: URL) {
-        guard let path = session.playlist.first(where: { url.lastPathComponent == VideoCache.fileName(for: $0) })
-        else { return }
+    private func itemFailed(_ path: String) {
         dropFromCache(path)
-        if path == showing {
+        if path == session.current {
             flash("Skipping unplayable video", favorite: false)
             session.step(1)
         }
@@ -1165,7 +1149,7 @@ final class AppModel: ObservableObject {
 
     private func tickTheFlickClock() {
         guard waitingFor == nil, let path = showing, LibraryPaths.isGenauFlick(path),
-              player.timeControlStatus == .playing else { return }
+              engine.isPlaying else { return }
         let now = Date()
         let done = flickClock.tick(now: now, showing: path, holding: holdingTheVideo)
         for (event, eventPath) in tracker.sample(path: path, fraction: flickClock.shareShown, now: now) {
