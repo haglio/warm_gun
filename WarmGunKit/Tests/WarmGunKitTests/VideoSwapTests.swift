@@ -125,3 +125,42 @@ extension VideoSwapTests {
         #expect(swap.coming == nil)
     }
 }
+
+extension VideoSwapTests {
+    @Test func aVideoSentToTrashIsNotKeptOnScreenWhileTheNextOneIsPrepared() {
+        var swap = playing(one)
+        swap.show(two, then: nil, keepingThePrevious: false)
+        #expect(swap.onScreen == nil)
+        swap.ready("two")
+        #expect(swap.onScreen == two)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aVideoSentToTrashIsNotKeptOnScreenDuringADownload() {
+        var swap = playing(one)
+        swap.waitForADownload(keepingThePrevious: false)
+        #expect(swap.onScreen == nil)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aVideoSentToTrashHandsTheScreenStraightToAReadyNextOne() {
+        var swap = playing(one, then: two)
+        swap.ready("two")
+        swap.show(two, then: nil, keepingThePrevious: false)
+        #expect(swap.onScreen == two)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aVideoThatWillNotPlayLeavesTheScreenAndIsLoadedAfreshWhenAskedForAgain() {
+        var swap = playing(one, then: two)
+        swap.lost("two")
+        #expect(swap.coming == nil)
+        swap.lost("one")
+        #expect(swap.onScreen == nil)
+        swap.show(one, then: nil)
+        #expect(swap.coming == one)
+    }
+}
