@@ -493,7 +493,7 @@ private struct TapLayer: View {
     }
 
     private func action(at point: CGPoint, in size: CGSize) -> TapAction {
-        TapZones.action(x: point.x, y: point.y, width: size.width, height: size.height)
+        TapZones(screen: ScreenSize(size)).action(at: ScreenPoint(point))
     }
 }
 
