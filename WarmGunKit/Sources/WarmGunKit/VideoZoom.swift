@@ -42,6 +42,12 @@ public struct VideoZoom: Equatable, Sendable {
             .keptOnScreen(over: fit)
     }
 
+    public func dragged(by moved: ScreenSize, over fit: VideoFit) -> VideoZoom {
+        guard isIn else { return self }
+        return VideoZoom(factor: factor, shift: ScreenPoint(x: shift.x + moved.width, y: shift.y + moved.height))
+            .keptOnScreen(over: fit)
+    }
+
     public func screenSpread(over fit: VideoFit) -> ScreenArea {
         ScreenArea(x: shift.x, y: shift.y, width: fit.screen.width * factor, height: fit.screen.height * factor)
     }
