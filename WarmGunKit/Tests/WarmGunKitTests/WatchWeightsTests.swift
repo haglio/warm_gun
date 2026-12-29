@@ -73,10 +73,10 @@ extension WatchWeightsTests {
     @Test func aVideoWeighsWhatItsSidecarSaysAndOtherwiseWeighsOne() {
         let weights = WatchWeights(sidecars: [
             "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4":
-                Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 8.0)),
+                Sidecar(video: nil, watch: Sidecar.Watch(weight: 8.0)),
             "items/originals/videos/2D/landscape/AI/external_site/beta/video-two.mp4":
-                Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 0.125)),
-            "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-three.mp4": Sidecar(video: nil, sourceImage: nil),
+                Sidecar(video: nil, watch: Sidecar.Watch(weight: 0.125)),
+            "items/enhanced/loops/2D/portrait/AI/origenerator/m/loop-three.mp4": Sidecar(video: nil),
         ])
 
         #expect(weights.weight(for: "items/originals/videos/2D/portrait/AI/external_site/alpha/video-one.mp4") == 8.0)

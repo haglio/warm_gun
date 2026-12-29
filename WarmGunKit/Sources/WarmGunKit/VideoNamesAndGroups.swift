@@ -22,8 +22,8 @@ public struct VideoNamesAndGroups: Equatable, Sendable {
         self.byPath = byPath
     }
 
-    public func name(of path: String) -> String? {
-        byPath[path]?.name
+    public static func nameShown(for path: String, from filed: VideoNamesAndGroups?) -> String? {
+        filed?.byPath[path]?.name ?? LibraryPaths.filename(ofVideo: path)
     }
 
     func actionGroup(of path: String) -> String? {

@@ -114,7 +114,7 @@ extension PlaylistTests {
             Self.file("items/originals/videos/2D/portrait/AI/external_site/alpha/video-new.mp4", modifiedAt: 3_000),
         ])
         let weights = WatchWeights(sidecars: ["items/originals/videos/2D/portrait/AI/external_site/alpha/video-new.mp4":
-            Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 0.125))])
+            Sidecar(video: nil, watch: Sidecar.Watch(weight: 0.125))])
 
         let playlist = PlaylistBuilder.build(catalog: catalog, options: Filters(latest: true),
                                              favoriteKeys: [], trash: [], weights: weights, rng: &rng)
@@ -136,7 +136,7 @@ extension PlaylistTests {
             Self.file("items/originals/videos/2D/portrait/AI/external_site/alpha/video-two.mp4"),
         ])
         let weights = WatchWeights(sidecars: ["items/originals/videos/2D/portrait/AI/external_site/alpha/video-two.mp4":
-            Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 0.125))])
+            Sidecar(video: nil, watch: Sidecar.Watch(weight: 0.125))])
 
         let builds = (0..<200).map { _ in
             PlaylistBuilder.build(catalog: catalog, options: Filters(), favoriteKeys: [],
@@ -201,7 +201,7 @@ extension PlaylistTests {
             Self.file("items/originals/videos/2D/portrait/AI/external_site/alpha/video-loved.mp4"),
         ])
         let weights = WatchWeights(sidecars: ["items/originals/videos/2D/portrait/AI/external_site/alpha/video-loved.mp4":
-            Sidecar(video: nil, sourceImage: nil, watch: Sidecar.Watch(weight: 8.0))])
+            Sidecar(video: nil, watch: Sidecar.Watch(weight: 8.0))])
 
         let lovedFirst = (0..<200).filter { _ in
             PlaylistBuilder.build(catalog: catalog, options: Filters(), favoriteKeys: [],

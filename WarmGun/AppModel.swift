@@ -991,7 +991,7 @@ final class AppModel: ObservableObject {
     }
 
     var nameShown: String? {
-        showing.flatMap { namesAndGroups?.name(of: $0) ?? LibraryPaths.filename(ofVideo: $0) }
+        showing.flatMap { VideoNamesAndGroups.nameShown(for: $0, from: namesAndGroups) }
     }
 
     var labelNames: [String] { groupIndex.labelNames }

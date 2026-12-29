@@ -54,7 +54,7 @@ import Testing
         let gallery = GalleryRecords(videoPaths: [flickOriginal, Self.one, lone])
 
         let entryTaken = try gallery.records(in: Self.named([flickOriginal, itsEnhanced, Self.one, lone]))
-            .mapValues { try JSONDecoder().decode(Sidecar.self, from: $0).actionsText }
+            .compactMapValues { try JSONDecoder().decode(Sidecar.self, from: $0).video?["action"] }
 
         #expect(entryTaken == [flickOriginal: itsEnhanced, Self.one: Self.one, lone: lone])
     }
