@@ -405,11 +405,13 @@ private struct KeyboardShortcuts: View {
 }
 
 private struct TapLayer: View {
+    @EnvironmentObject private var model: AppModel
     let onAction: (TapAction) -> Void
     let onPress: (TapAction, PressPhase) -> Void
     let onCenterTap: () -> Void
     let onCenterDoubleTap: () -> Void
     @State private var pendingCenter: Task<Void, Never>?
+    @State private var touch = TouchTrack()
     @GestureState private var pressing: TapAction?
 
     var body: some View {
@@ -419,7 +421,8 @@ private struct TapLayer: View {
                 .gesture(
                     SpatialTapGesture(count: 2)
                         .onEnded { tap in
-                            guard action(at: tap.location, in: geometry.size) == .center else { return }
+                            guard touch.countsAsATap,
+                                  action(at: tap.location, in: geometry.size) == .center else { return }
                             pendingCenter?.cancel()
                             pendingCenter = nil
                             onCenterDoubleTap()
@@ -432,20 +435,38 @@ private struct TapLayer: View {
                             let action = action(at: drag.startLocation, in: geometry.size)
                             if HeldPress.holdable.contains(action) { pressing = action }
                         }
+                        .onChanged { drag in
+                            guard let moved = touch.drag(from: ScreenPoint(drag.startLocation),
+                                                         by: ScreenSize(drag.translation),
+                                                         zoomedIn: model.zoomedIn,
+                                                         playingFast: model.fastPlay != nil) else { return }
+                            dropThePress()
+                            model.drag(by: moved)
+                        }
                         .onEnded { drag in
+                            let phase = touch.lift(after: ScreenSize(drag.translation))
                             let action = action(at: drag.startLocation, in: geometry.size)
                             guard HeldPress.holdable.contains(action) else { return }
-                            let swiped = hypot(drag.translation.width, drag.translation.height) > Self.tapSlop
-                            onPress(action, swiped ? .dropped : .released)
+                            onPress(action, phase)
                         }
+                )
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .onChanged { pinch in
+                            dropThePress()
+                            let spot = ScreenPoint(pinch.startLocation)
+                            model.pinch(by: touch.pinch(at: spot, to: pinch.magnification), at: spot)
+                        }
+                        .onEnded { _ in touch.endPinch() }
                 )
                 .onChange(of: pressing) { lifted, pressed in
                     if let lifted { dropAfterAnyRelease(lifted) }
-                    if let pressed { onPress(pressed, .pressed) }
+                    if let pressed, touch.countsAsATap { onPress(pressed, .pressed) }
                 }
                 .simultaneousGesture(
                     SpatialTapGesture()
                         .onEnded { tap in
+                            guard touch.countsAsATap else { return }
                             let action = action(at: tap.location, in: geometry.size)
                             if HeldPress.holdable.contains(action) { return }
                             if action == .center {
@@ -466,7 +487,10 @@ private struct TapLayer: View {
     private func dropAfterAnyRelease(_ action: TapAction) {
         DispatchQueue.main.async { onPress(action, .dropped) }
     }
-    private static let tapSlop = 10.0
+
+    private func dropThePress() {
+        if let pressing { onPress(pressing, .dropped) }
+    }
 
     private func action(at point: CGPoint, in size: CGSize) -> TapAction {
         TapZones.action(x: point.x, y: point.y, width: size.width, height: size.height)
