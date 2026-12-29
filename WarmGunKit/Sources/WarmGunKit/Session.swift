@@ -33,10 +33,12 @@ public struct Session: Equatable, Sendable {
         index = (index + delta).wrapped(into: playlist.count)
     }
 
-    public mutating func discard() -> String? {
-        locked = false
+    public mutating func discard(_ path: String? = nil) -> String? {
+        guard let place = (path ?? current).flatMap(playlist.firstIndex(of:)) else { return nil }
+        if place == index { locked = false }
         guard playlist.count > 1 else { return nil }
-        let dropped = playlist.remove(at: index)
+        let dropped = playlist.remove(at: place)
+        if place < index { index -= 1 }
         index %= playlist.count
         return dropped
     }
