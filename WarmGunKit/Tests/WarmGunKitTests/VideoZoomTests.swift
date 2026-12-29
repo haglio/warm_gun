@@ -53,3 +53,37 @@ extension VideoZoomTests {
         #expect(Self.videoEdges(zoom, over: Self.wide) == ScreenArea(x: -800, y: 0, width: 2000, height: 1000))
     }
 }
+
+extension VideoZoomTests {
+    @Test func aDragMovesTheZoomedVideoAndStopsAtItsEdges() {
+        let zoom = VideoZoom().pinched(by: 2, at: ScreenPoint(x: 200, y: 400), over: Self.upright)
+        let moved = zoom.dragged(by: ScreenSize(width: 50, height: -100), over: Self.upright)
+        #expect(Self.videoEdges(moved, over: Self.upright) == ScreenArea(x: -150, y: -500, width: 800, height: 1600))
+        let far = zoom.dragged(by: ScreenSize(width: 5000, height: -5000), over: Self.upright)
+        #expect(Self.videoEdges(far, over: Self.upright) == ScreenArea(x: 0, y: -800, width: 800, height: 1600))
+    }
+}
+
+extension VideoZoomTests {
+    @Test func aDragPastAnEdgeDoesNotHaveToBeUndoneFirst() {
+        let zoom = VideoZoom().pinched(by: 2, at: ScreenPoint(x: 200, y: 400), over: Self.upright)
+            .dragged(by: ScreenSize(width: 5000, height: 0), over: Self.upright)
+            .dragged(by: ScreenSize(width: -30, height: 0), over: Self.upright)
+        #expect(Self.videoEdges(zoom, over: Self.upright).x == -30)
+    }
+}
+
+extension VideoZoomTests {
+    @Test func aVideoAtFullSizeDoesNotMoveUnderADrag() {
+        #expect(VideoZoom().dragged(by: ScreenSize(width: 50, height: 50), over: Self.wide) == VideoZoom())
+    }
+}
+
+extension VideoZoomTests {
+    @Test func turningThePhoneKeepsTheZoomedVideoWithinItsEdges() {
+        let zoom = VideoZoom().pinched(by: 2, at: ScreenPoint(x: 0, y: 800), over: Self.upright)
+        let turned = VideoFit(screen: ScreenSize(width: 800, height: 400), video: Self.upright.video)
+        let edges = Self.videoEdges(zoom.keptOnScreen(over: turned), over: turned)
+        #expect(edges == ScreenArea(x: 200, y: -400, width: 400, height: 800))
+    }
+}
