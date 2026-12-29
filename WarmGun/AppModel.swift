@@ -371,7 +371,7 @@ final class AppModel: ObservableObject {
                 persistCatalog()
                 adopt(corpus)
                 session.keep(only: Set(videosByPath.keys))
-                if loopMode.isGroup, session.playlist.count < 2 { setLoop(.all) }
+                followTheLoopsGroup()
             }
             phase = .ready
             refreshMetadata()
@@ -490,7 +490,9 @@ final class AppModel: ObservableObject {
         adopt(grown)
         if session.playlist.isEmpty {
             rebuild(startAtTop: true)
-        } else if !loopMode.isGroup, groupIndex.geometriesByPath != geometriesBefore {
+        } else if loopMode.isGroup {
+            followTheLoopsGroup()
+        } else if groupIndex.geometriesByPath != geometriesBefore {
             rebuild(startAtTop: false)
         }
         try? JSONEncoder().encode(corpus).write(to: sidecarsURL, options: .atomic)
@@ -505,6 +507,19 @@ final class AppModel: ObservableObject {
             try? await Task.sleep(for: .seconds(60))
             guard !Task.isCancelled else { return }
             lookForRecords()
+        }
+    }
+
+    private func followTheLoopsGroup() {
+        guard loopMode.isGroup else { return }
+        let before = session
+        if let current = session.current, let videos = groupIndex.group(loopMode, of: current) {
+            session.follow(videos.filter { !trash.contains($0) })
+        }
+        if session.playlist.count < 2 {
+            setLoop(.all)
+        } else if session != before {
+            sync()
         }
     }
 
