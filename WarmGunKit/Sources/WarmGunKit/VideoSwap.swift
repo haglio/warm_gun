@@ -16,10 +16,13 @@ public struct VideoSwap: Equatable, Sendable {
     private var afterThat: PlayableVideo?
     private var comingIsReady = false
     private var waiting = false
+    private var repeats = false
 
     public init() {}
 
-    public mutating func show(_ current: PlayableVideo, then next: PlayableVideo?) {
+    public mutating func show(_ current: PlayableVideo, then next: PlayableVideo?, repeats: Bool = false) {
+        self.repeats = repeats
+        let next = repeats || next?.path == current.path ? nil : next
         guard onScreen?.path != current.path else {
             waiting = false
             prepare(next)
@@ -40,6 +43,13 @@ public struct VideoSwap: Equatable, Sendable {
         guard coming?.path == path else { return }
         comingIsReady = true
         swapIfReady()
+    }
+
+    public mutating func ended() -> Bool {
+        guard !waiting, !repeats else { return false }
+        waiting = true
+        swapIfReady()
+        return true
     }
 
     private mutating func prepare(_ video: PlayableVideo?) {
