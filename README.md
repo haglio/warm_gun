@@ -7,8 +7,8 @@ Fun Time's spoken commands while the Voice button is lit. The name and the magen
 same app builds for the Mac, where it takes the whole screen, taps are
 clicks, and the P and L keys stand in for turning the phone.
 
-- **Taps**: left third = previous, right third = next, top-middle = trash,
-  lower-middle = lock (favorite + repeat-one). Tap the middle for the
+- **Taps**: left third = previous, right third = next, a small place at the
+  top = trash, lower-middle = lock (favorite + repeat-one). Tap the middle for the
   controls — Videos and Genau's flicks, AI and Non-AI, Clips and Full for
   non-AI videos, Shuffle/Latest (with Portrait/Landscape on the Mac) and Favorites,
   the Loop control, the action buttons, the four gestures as buttons and pause

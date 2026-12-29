@@ -130,10 +130,12 @@ not alone.
 
 ## Gestures and the controls
 
-- **Taps** fire at once, in a three-by-three reading of the screen: the
-  left third is previous, the right third next, and the middle column is
-  trash above, lock below, and the controls in the center. Two taps in the
-  center pause and play.
+- **Taps** fire at once: the left third of the screen is previous, the right
+  third next, and the lowest third of the middle column is lock. Trash is
+  only a small place at the top, just around its button, since it was hit in
+  place of pause; the center runs from there down to lock, and brings up the
+  controls. Two taps in the center pause and play. A tap beside trash does
+  nothing (the owner's rulings, 2026-12-29).
 - **Holding left or right plays fast**: a press of the left or right third,
   or of the left, right, A or D key, held 0.3 seconds plays the video at
   eight times its speed, doubling every two seconds held up to sixty-four
