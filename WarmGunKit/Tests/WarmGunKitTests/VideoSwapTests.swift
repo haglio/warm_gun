@@ -72,3 +72,56 @@ extension VideoSwapTests {
         #expect(swap.onScreen == two)
     }
 }
+
+extension VideoSwapTests {
+    @Test func aVideoThatEndsHandsTheScreenToTheReadyNextOneAndTheRunMovesOn() {
+        var swap = playing(one, then: two)
+        swap.ready("two")
+        let movesOn = swap.ended()
+        #expect(movesOn)
+        #expect(swap.onScreen == two)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aVideoThatEndsBeforeTheNextOneIsReadyMovesTheRunOnOnceAndStaysOnScreen() {
+        var swap = playing(one, then: two)
+        let movesOn = swap.ended()
+        #expect(movesOn)
+        #expect(swap.onScreen == one)
+        swap.show(two, then: three)
+        let movesOnAgain = swap.ended()
+        #expect(!movesOnAgain)
+        swap.ready("two")
+        #expect(swap.onScreen == two)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aVideoThatEndsDuringADownloadDoesNotSkipTheVideoWaitedFor() {
+        var swap = playing(one)
+        swap.waitForADownload()
+        let movesOn = swap.ended()
+        #expect(!movesOn)
+        #expect(swap.onScreen == one)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aRepeatingVideoNeverMovesOnAndPreparesNothing() {
+        var swap = playing(one)
+        swap.show(one, then: two, repeats: true)
+        #expect(swap.coming == nil)
+        let movesOn = swap.ended()
+        #expect(!movesOn)
+        #expect(swap.onScreen == one)
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aRunOfOneVideoPreparesNoSecondCopyOfIt() {
+        let swap = playing(one, then: one)
+        #expect(swap.onScreen == one)
+        #expect(swap.coming == nil)
+    }
+}
