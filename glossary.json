@@ -209,18 +209,28 @@
     },
     {
       "screen": [
-        "fetching",
         "paused",
         "4:20 / 12:15"
       ],
       "his_word": "pill (2026-11-02, the OSR2 pill)",
       "code_word": "pill",
       "id": "pill",
-      "thing": "the small rounded status over the video: fetching, paused",
+      "thing": "the small rounded status over the video: paused, where a fast play is",
       "code_today": [
         "pill"
       ],
       "status": "agreed"
+    },
+    {
+      "screen": null,
+      "his_word": "loading wheel (2026-12-28)",
+      "code_word": "loading wheel",
+      "id": "loading_wheel",
+      "thing": "the ring that turns in the middle of the screen, around the pause button when the controls are up, while the next video is not ready to play",
+      "code_today": [
+        "loading wheel"
+      ],
+      "status": "his_word"
     },
     {
       "screen": [
