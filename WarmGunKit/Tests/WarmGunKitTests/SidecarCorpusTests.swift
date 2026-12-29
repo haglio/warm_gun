@@ -63,36 +63,49 @@ import Testing
 
     @Test func theGallerysFileIsFetchedAgainOnlyWhenWrittenSinceItWasKeptOrForAVideoItWasNotReadFor() throws {
         let gallery = GalleryRecords(videoPaths: [Self.one])
-        func listed(_ written: Double) -> LibraryFile {
-            LibraryFile(path: "gallery_records.json", fileID: 9, size: 100, modified: Date(timeIntervalSince1970: written),
-                        duration: nil, videoCodec: nil, width: nil, height: nil)
-        }
         var corpus = SidecarCorpus()
-        #expect(corpus.galleryIsStale(listed(1_000), reading: gallery))
+        #expect(corpus.galleryIsStale(Self.gallerysFile(1_000), reading: gallery))
 
         corpus.keepGallery(Data("{}".utf8), read: gallery, written: Date(timeIntervalSince1970: 1_000))
         let saved = try JSONDecoder().decode(SidecarCorpus.self, from: JSONEncoder().encode(corpus))
 
-        #expect(!saved.galleryIsStale(listed(1_000), reading: gallery))
-        #expect(saved.galleryIsStale(listed(1_500), reading: gallery))
-        #expect(saved.galleryIsStale(listed(1_000), reading: GalleryRecords(videoPaths: [Self.one, Self.two])))
+        #expect(!saved.galleryIsStale(Self.gallerysFile(1_000), reading: gallery))
+        #expect(saved.galleryIsStale(Self.gallerysFile(1_500), reading: gallery))
+        #expect(saved.galleryIsStale(Self.gallerysFile(1_000), reading: GalleryRecords(videoPaths: [Self.one, Self.two])))
     }
 
     @Test func theNamesAndGroupsAreKeptFromOneRunToTheNextAndFetchedAgainOnceWrittenSince() throws {
-        func listed(_ written: Double) -> LibraryFile {
-            LibraryFile(path: VideoNamesAndGroups.fileName, fileID: 9, size: 100,
-                        modified: Date(timeIntervalSince1970: written), duration: nil, videoCodec: nil, width: nil, height: nil)
-        }
         var corpus = SidecarCorpus()
         #expect(corpus.namesAndGroups == nil)
-        #expect(corpus.namesAndGroupsAreStale(listed(1_000)))
+        #expect(corpus.namesAndGroupsAreStale(Self.namesFile(1_000)))
 
         corpus.keepNamesAndGroups(VideoNamesAndGroupsTests.file([Self.one: ["name": "An invented name"]]),
                                   written: Date(timeIntervalSince1970: 1_000))
         let saved = try JSONDecoder().decode(SidecarCorpus.self, from: JSONEncoder().encode(corpus))
 
         #expect(VideoNamesAndGroups.nameShown(for: Self.one, from: saved.namesAndGroups) == "An invented name")
-        #expect(!saved.namesAndGroupsAreStale(listed(1_000)))
-        #expect(saved.namesAndGroupsAreStale(listed(1_500)))
+        #expect(!saved.namesAndGroupsAreStale(Self.namesFile(1_000)))
+        #expect(saved.namesAndGroupsAreStale(Self.namesFile(1_500)))
+    }
+
+    @Test func eachOfWarmGunsOwnFilesIsStaleByItsOwnDateAndNeverByTheOthers() {
+        let gallery = GalleryRecords(videoPaths: [Self.one])
+        var corpus = SidecarCorpus()
+        corpus.keepGallery(Data("{}".utf8), read: gallery, written: Date(timeIntervalSince1970: 5_000))
+        #expect(corpus.namesAndGroupsAreStale(Self.namesFile(1_000)))
+
+        corpus.keepNamesAndGroups(VideoNamesAndGroupsTests.file([:]), written: Date(timeIntervalSince1970: 1_000))
+        #expect(!corpus.namesAndGroupsAreStale(Self.namesFile(1_000)))
+        #expect(corpus.namesAndGroupsAreStale(Self.namesFile(2_000)))
+        #expect(!corpus.galleryIsStale(Self.gallerysFile(5_000), reading: gallery))
+        #expect(corpus.galleryIsStale(Self.gallerysFile(6_000), reading: gallery))
+    }
+
+    static func gallerysFile(_ written: Double) -> LibraryFile { listed(GalleryRecords.fileName, written) }
+    static func namesFile(_ written: Double) -> LibraryFile { listed(VideoNamesAndGroups.fileName, written) }
+
+    private static func listed(_ name: String, _ written: Double) -> LibraryFile {
+        LibraryFile(path: name, fileID: 9, size: 100, modified: Date(timeIntervalSince1970: written),
+                    duration: nil, videoCodec: nil, width: nil, height: nil)
     }
 }
