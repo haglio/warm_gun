@@ -91,7 +91,7 @@ import Testing
                                   written: Date(timeIntervalSince1970: 1_000))
         let saved = try JSONDecoder().decode(SidecarCorpus.self, from: JSONEncoder().encode(corpus))
 
-        #expect(saved.namesAndGroups?.name(of: Self.one) == "An invented name")
+        #expect(VideoNamesAndGroups.nameShown(for: Self.one, from: saved.namesAndGroups) == "An invented name")
         #expect(!saved.namesAndGroupsAreStale(listed(1_000)))
         #expect(saved.namesAndGroupsAreStale(listed(1_500)))
     }
