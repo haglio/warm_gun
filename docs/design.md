@@ -241,16 +241,18 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   the grouping rule is funestra's, and the copy of it Warm Gun kept had
   missed a case). An id can change from one writing of the file to the next,
   so none is kept: a loop going when a new file arrives finds its group
-  again from the video on screen. A video with no group in the file, or not
-  in it, is a group of one. A group holds only videos the catalog has,
-  however long the record of one that left is kept. A group loop re-seats
-  the playlist with the video on screen first, which never restarts; a group
-  of one is no loop, so its stop is grayed out; nothing that arrives from
-  pCloud ends a loop but the group shrinking to one, which says "Loop off";
-  and on the Mac E steps the four clockwise round the control, passing a
-  group stop with nothing to loop. Fun Time's E walks three stops with no 1;
-  the owner ruled on 2026-10-16 that these four are right and Fun Time's
-  cycle is the one to change.
+  again from the video on screen. A relaunch during a group loop is still in
+  it: which of the two was going is saved with the playlist, never which
+  group, and the group is found the same way. A video with no group in the
+  file, or not in it, is a group of one. A group holds only videos the
+  catalog has, however long the record of one that left is kept. A group
+  loop re-seats the playlist with the video on screen first, which never
+  restarts; a group of one is no loop, so its stop is grayed out; nothing
+  that arrives from pCloud ends a loop but the group shrinking to one, which
+  says "Loop off"; and on the Mac E steps the four clockwise round the
+  control, passing a group stop with nothing to loop. Fun Time's E walks
+  three stops with no 1; the owner ruled on 2026-10-16 that these four are
+  right and Fun Time's cycle is the one to change.
 - **Ordering.** Shuffle is the desktop's watch-weighted Efraimidis–Spirakis
   shuffle with probabilistic inclusion; the weight is read, never computed:
   Evolver sums what Fun Time and Warm Gun each completed, skipped and locked,

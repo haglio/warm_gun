@@ -1256,7 +1256,7 @@ final class AppModel: ObservableObject {
 
     private func persistState() {
         guard stateLoaded else { return }
-        let state = SavedState(favorites: favorites, trash: trash, session: session)
+        let state = SavedState(favorites: favorites, trash: trash, session: session, looping: loopMode)
         if let data = try? JSONEncoder().encode(state) {
             try? data.write(to: stateURL, options: .atomic)
         }
@@ -1269,6 +1269,7 @@ final class AppModel: ObservableObject {
         }
         restoreSession()
         foldSavedCorpusIntoRestoredFavorites()
+        followTheLoopsGroup()
         stateLoaded = true
     }
 
@@ -1285,6 +1286,7 @@ final class AppModel: ObservableObject {
         favorites = state.favorites
         trash = state.trash
         session = state.session(keeping: Set(videosByPath.keys))
+        loopMode = state.loopMode(orElse: loopMode)
     }
 
     private func persistSoon() {
