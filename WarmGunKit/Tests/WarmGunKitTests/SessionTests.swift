@@ -285,3 +285,14 @@ extension SessionTests {
         #expect(session.playlist.isEmpty)
     }
 }
+
+extension SessionTests {
+    @Test func discardingThePreviousVideoLeavesTheRunOnTheOneItWaitsFor() {
+        var session = Session(playlist: Self.three, index: 1)
+        #expect(session.discard(Self.three[0]) == Self.three[0])
+        #expect(session.current == Self.three[1])
+        #expect(session.discard(Self.three[2]) == Self.three[2])
+        #expect(session.current == Self.three[1])
+        #expect(session.discard("no such video") == nil)
+    }
+}
