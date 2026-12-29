@@ -164,3 +164,27 @@ extension VideoSwapTests {
         #expect(swap.coming == one)
     }
 }
+
+extension VideoSwapTests {
+    static let zoomedIn = VideoZoom().pinched(by: 3, at: .zero, over: VideoZoomTests.upright)
+
+    @Test func theNextVideoStartsAtFullSizeAndThePreviousOneKeepsItsZoomTillThen() {
+        var swap = playing(one)
+        swap.zoom = Self.zoomedIn
+        swap.show(two, then: nil)
+        #expect(swap.zoom == Self.zoomedIn)
+        swap.ready("two")
+        #expect(swap.zoom == VideoZoom())
+    }
+}
+
+extension VideoSwapTests {
+    @Test func aVideoThatRepeatsKeepsItsZoom() {
+        var swap = playing(one)
+        swap.show(one, then: nil, repeats: true)
+        swap.zoom = Self.zoomedIn
+        _ = swap.ended()
+        swap.show(one, then: nil, repeats: true)
+        #expect(swap.zoom == Self.zoomedIn)
+    }
+}

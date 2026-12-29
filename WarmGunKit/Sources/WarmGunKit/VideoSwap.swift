@@ -11,8 +11,11 @@ public struct PlayableVideo: Equatable, Sendable {
 }
 
 public struct VideoSwap: Equatable, Sendable {
-    public private(set) var onScreen: PlayableVideo?
+    public private(set) var onScreen: PlayableVideo? {
+        didSet { if onScreen?.path != oldValue?.path { zoom = VideoZoom() } }
+    }
     public private(set) var coming: PlayableVideo?
+    public var zoom = VideoZoom()
     private var afterThat: PlayableVideo?
     private var comingIsReady = false
     private var waiting = false
