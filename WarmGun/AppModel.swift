@@ -85,6 +85,7 @@ final class AppModel: ObservableObject {
     private let listener = VoiceListener()
     private var hearing = VoiceHearing()
     private var voiceAim: String?
+    private var seenWhenSaid: String?
     private var pausedWhenSaid = false
     private var voiceStarting = false
     private var onScreen = true
@@ -567,7 +568,7 @@ final class AppModel: ObservableObject {
         switch action {
         case .previous: previous()
         case .next: next()
-        case .trash: sendToTrash()
+        case .trash: videoOnScreen.map(sendToTrash)
         case .lock: toggleLock()
         case .center: break
         }
@@ -728,6 +729,7 @@ final class AppModel: ObservableObject {
     private func heard(_ words: String, finished: Bool) {
         if !words.isEmpty, hearing.hear(words, at: Date.timeIntervalSinceReferenceDate) == .figuring {
             voiceAim = session.current
+            seenWhenSaid = videoOnScreen
             pausedWhenSaid = paused
             flash(VoiceHearing.figuring, favorite: false)
         }
@@ -777,8 +779,8 @@ final class AppModel: ObservableObject {
         switch command {
         case .next: return onTheAimedVideo { next() }
         case .previous: return onTheAimedVideo { previous() }
-        case .trash: return onTheAimedVideo { sendToTrash() }
-        case .lock: return onTheAimedVideo { if !session.locked { toggleLock() } }
+        case .trash: return onTheVideoSeen(sendToTrash)
+        case .lock: return onTheVideoSeen { if !session.locked { lock($0) } }
         case .unlock:
             guard session.locked, session.current == voiceAim else { return false }
             toggleLock()
@@ -836,6 +838,17 @@ final class AppModel: ObservableObject {
         return true
     }
 
+    private func onTheVideoSeen(_ command: (String) -> Void) -> Bool {
+        guard let seen = seenWhenSaid, session.playlist.contains(seen),
+              !session.locked || session.current == seen else { return false }
+        command(seen)
+        return true
+    }
+
+    private var videoOnScreen: String? {
+        showing.flatMap { session.playlist.contains($0) ? $0 : nil } ?? session.current
+    }
+
     private func onTheAimedVideo(_ command: () -> Void) -> Bool {
         guard let aimed = voiceAim, session.playlist.contains(aimed) else { return false }
         if session.current != aimed {
@@ -886,27 +899,32 @@ final class AppModel: ObservableObject {
     }
 
     func toggleLock() {
-        guard let path = session.current else { return }
-        if session.locked {
-            session.step(1)
-            flash("Unlocked", favorite: false)
-        } else {
-            session.setLocked(true)
-            if favorites.insert(path: path) { journal("favorite", path) }
-            journal("lock", path)
-            flash("Locked", favorite: true)
+        guard session.locked else {
+            videoOnScreen.map(lock)
+            return
         }
+        session.step(1)
+        flash("Unlocked", favorite: false)
         persistState()
         sync()
     }
 
-    func sendToTrash() {
-        guard let path = session.current else { return }
+    private func lock(_ path: String) {
+        session.playFile(path)
+        session.setLocked(true)
+        if favorites.insert(path: path) { journal("favorite", path) }
+        journal("lock", path)
+        flash("Locked", favorite: true)
+        persistState()
+        sync()
+    }
+
+    private func sendToTrash(_ path: String) {
         tracker.noteDiscard()
         if favorites.contains(path: path) {
             _ = favorites.remove(path: path)
             journal("unfavorite", path)
-            session.step(1)
+            if path == session.current { session.step(1) }
             flash("Unfavorited", favorite: true)
         } else {
             trash.insert(path)
@@ -915,8 +933,9 @@ final class AppModel: ObservableObject {
                 trashedEmpty = true
                 session = Session(playlist: [])
             } else {
-                _ = session.discard()
+                _ = session.discard(path)
             }
+            keepsThePrevious = path != showing
             flash("Sent to Trash", favorite: false)
             dropFromCache(path)
             Task { await moveToTrashInPCloud(path) }
