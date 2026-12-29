@@ -31,17 +31,12 @@ struct PlayerView: View {
                     Text(model.trashedEmpty ? "Nothing left — the rest went to Trash" : "Nothing matches these filters")
                         .font(.headline)
                         .foregroundStyle(.white.opacity(0.85))
-                } else if model.phase == .indexing
-                            || (model.showing == nil && model.waitingFor != nil)
-                            || model.buffering {
-                    VStack(spacing: 12) {
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.white)
-                        Text(model.phase == .indexing ? "Indexing the library…" : "Loading…")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
-                    }
+                }
+                if model.phase == .indexing {
+                    Text("Indexing the library…")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.8))
+                        .offset(y: LoadingWheel.width)
                 }
                 VStack {
                     if let message = model.message {
@@ -55,9 +50,6 @@ struct PlayerView: View {
                             .id(message.id)
                     }
                     HStack(spacing: 8) {
-                        if model.waitingFor != nil && model.showing != nil {
-                            pill { ProgressView().controlSize(.mini).tint(.white); Text("fetching") }
-                        }
                         if model.holding && (model.waitingFor != nil || model.streamRetrying != nil) {
                             pill { Image(systemName: "wifi.exclamationmark"); Text("pCloud can't be reached — retrying") }
                         }
@@ -75,6 +67,11 @@ struct PlayerView: View {
                     ControlsOverlay(landscape: landscape,
                                     onAnyInteraction: keepControlsAlive)
                         .transition(.opacity)
+                }
+                if model.phase == .indexing || model.waitingFor != nil || model.buffering {
+                    LoadingWheel()
+                        .transition(.asymmetric(insertion: .opacity.animation(.linear(duration: 0.2).delay(0.4)),
+                                                removal: .identity))
                 }
                 KeyboardShortcuts()
             }
@@ -115,6 +112,31 @@ struct PlayerView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(.black.opacity(0.45), in: Capsule())
+    }
+}
+
+private struct LoadingWheel: View {
+    static let width = 72.0
+    private static let thickness = 5.0
+    private static let secondsPerTurn = 1.0
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let turns = timeline.date.timeIntervalSinceReferenceDate / Self.secondsPerTurn
+            Path { ring in
+                let whole = CGRect(x: 0, y: 0, width: Self.width, height: Self.width)
+                ring.addEllipse(in: whole)
+                ring.addEllipse(in: whole.insetBy(dx: Self.thickness, dy: Self.thickness))
+            }
+                .fill(AngularGradient(colors: [.white.opacity(0), .white], center: .center),
+                      style: FillStyle(eoFill: true))
+                .shadow(color: .black, radius: 3)
+                .rotationEffect(.degrees(turns.truncatingRemainder(dividingBy: 1) * 360))
+        }
+        .frame(width: Self.width, height: Self.width)
+        .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityLabel("Loading wheel")
     }
 }
 

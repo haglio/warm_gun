@@ -114,8 +114,10 @@ not alone.
   is downloaded, its first frame is ready to draw and its size is known
   (`VideoSwap`). Until 2026-12-29 one player was emptied and refilled in
   front of him. Until the swap the previous video plays on, starting over if
-  it ends; one sent to Trash, or left behind by a change of filters, leaves
-  the screen at once.
+  it ends, under a loading wheel that turns in the middle of the screen,
+  around the pause button when the controls are up; one sent to Trash, or
+  left behind by a change of filters, leaves the screen at once. A tap on
+  Trash or Lock meanwhile is about the video he sees.
 - **A video that will not come, or a scene whose stream link will not come, is
   stepped past only on its third refusal**,
   and after five such skips in a row the run holds and keeps retrying: a
