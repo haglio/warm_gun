@@ -7,6 +7,7 @@ public struct TouchTrack: Sendable {
 
     private static let tapSlop = 10.0
 
+    public private(set) var action: TapAction?
     private var start: ScreenPoint?
     private var began = Date.distantPast
     private var lifted = false
@@ -19,10 +20,10 @@ public struct TouchTrack: Sendable {
 
     public var countsAsATap: Bool { use != .dragging && use != .pinching }
 
-    public mutating func arrives(at start: ScreenPoint, when now: Date) -> Bool {
+    public mutating func arrives(at start: ScreenPoint, on action: TapAction?, when now: Date) -> Bool {
         guard lifted || start != self.start else { return false }
         self = TouchTrack()
-        (self.start, began) = (start, now)
+        (self.start, self.action, began) = (start, action, now)
         return true
     }
 

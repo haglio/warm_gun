@@ -8,7 +8,7 @@ import Testing
 
     private func touchDown() -> TouchTrack {
         var touch = TouchTrack()
-        _ = touch.arrives(at: spot, when: start)
+        _ = touch.arrives(at: spot, on: .next, when: start)
         return touch
     }
 
@@ -32,7 +32,7 @@ extension TouchTrackTests {
         _ = touch.drag(by: ScreenSize(width: 50, height: 0), zoomedIn: true, playingFast: false)
         _ = touch.lift(after: ScreenSize(width: 50, height: 0), at: start.addingTimeInterval(0.1))
         #expect(!touch.countsAsATap)
-        #expect(touch.arrives(at: spot, when: start) == true)
+        #expect(touch.arrives(at: spot, on: .next, when: start) == true)
         #expect(touch.countsAsATap)
         #expect(touch.lift(after: .zero, at: start.addingTimeInterval(0.1)) == .released(after: 0.1))
     }
@@ -81,8 +81,8 @@ extension TouchTrackTests {
 extension TouchTrackTests {
     @Test func aTouchArrivesOnceHoweverOftenItIsHeardFrom() {
         var touch = TouchTrack()
-        #expect(touch.arrives(at: spot, when: start) == true)
-        #expect(touch.arrives(at: spot, when: start.addingTimeInterval(0.05)) == false)
+        #expect(touch.arrives(at: spot, on: .next, when: start) == true)
+        #expect(touch.arrives(at: spot, on: .next, when: start.addingTimeInterval(0.05)) == false)
         #expect(touch.lift(after: .zero, at: start.addingTimeInterval(0.1)) == .released(after: 0.1))
     }
 }
@@ -91,7 +91,7 @@ extension TouchTrackTests {
     @Test func aTouchTheSystemTakesAwayIsDroppedAndTheNextOneOnItsSpotArrives() {
         var touch = touchDown()
         #expect(touch.takenAway(since: start) == true)
-        #expect(touch.arrives(at: spot, when: start.addingTimeInterval(1)) == true)
+        #expect(touch.arrives(at: spot, on: .next, when: start.addingTimeInterval(1)) == true)
     }
 }
 
@@ -100,8 +100,20 @@ extension TouchTrackTests {
         var touch = touchDown()
         _ = touch.lift(after: .zero, at: start.addingTimeInterval(0.1))
         #expect(touch.takenAway(since: start) == false)
-        _ = touch.arrives(at: spot, when: start.addingTimeInterval(0.2))
+        _ = touch.arrives(at: spot, on: .next, when: start.addingTimeInterval(0.2))
         #expect(touch.takenAway(since: start) == false)
         #expect(touch.lift(after: .zero, at: start.addingTimeInterval(0.3)) != .dropped)
+    }
+}
+
+extension TouchTrackTests {
+    @Test func aTouchKeepsTheActionItBeganOnUntilTheNextTouch() {
+        var touch = TouchTrack()
+        _ = touch.arrives(at: spot, on: .next, when: start)
+        _ = touch.arrives(at: spot, on: nil, when: start.addingTimeInterval(0.1))
+        _ = touch.lift(after: .zero, at: start.addingTimeInterval(0.2))
+        #expect(touch.action == .next)
+        _ = touch.arrives(at: spot, on: nil, when: start.addingTimeInterval(0.3))
+        #expect(touch.action == nil)
     }
 }

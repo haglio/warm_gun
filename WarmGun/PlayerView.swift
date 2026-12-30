@@ -453,8 +453,7 @@ private struct TapLayer: View {
                         .onEnded { drag in
                             pressOnArrival(drag, in: geometry.size)
                             let phase = touch.lift(after: ScreenSize(drag.translation), at: drag.time)
-                            guard let action = holdable(at: drag.startLocation, in: geometry.size) else { return }
-                            onPress(action, phase)
+                            if let action = touch.action { onPress(action, phase) }
                         }
                 )
                 .simultaneousGesture(
@@ -491,8 +490,8 @@ private struct TapLayer: View {
     }
 
     private func pressOnArrival(_ drag: DragGesture.Value, in size: CGSize) {
-        guard touch.arrives(at: ScreenPoint(drag.startLocation), when: drag.time),
-              let action = holdable(at: drag.startLocation, in: size) else { return }
+        guard touch.arrives(at: ScreenPoint(drag.startLocation), on: holdable(at: drag.startLocation, in: size),
+                            when: drag.time), let action = touch.action else { return }
         onPress(action, .pressed)
     }
 
