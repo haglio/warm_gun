@@ -608,7 +608,7 @@ final class AppModel: ObservableObject {
     private func pressEnded(_ action: TapAction, _ phase: PressPhase) {
         guard let ended = heldPress, ended.action == action else { return }
         letGoOfThePress()
-        if case .tap(let action) = ended.ended(phase, at: Date()) { tap(action) }
+        if case .tap(let action) = ended.ended(phase) { tap(action) }
     }
 
     private func letGoOfThePress() {

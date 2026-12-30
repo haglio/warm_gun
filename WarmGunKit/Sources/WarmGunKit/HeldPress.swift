@@ -1,7 +1,7 @@
 import Foundation
 
-public enum PressPhase: Sendable {
-    case pressed, released, dropped
+public enum PressPhase: Equatable, Sendable {
+    case pressed, released(after: TimeInterval), dropped
 }
 
 public enum PressEnd: Equatable, Sendable {
@@ -34,8 +34,9 @@ public struct HeldPress: Sendable {
         spent = becameAHold
     }
 
-    public func ended(_ phase: PressPhase, at: Date) -> PressEnd {
-        phase == .released && !becameAHold ? .tap(action) : .none
+    public func ended(_ phase: PressPhase) -> PressEnd {
+        guard case .released(let seconds) = phase else { return .none }
+        return !becameAHold || seconds < Self.holdAfter ? .tap(action) : .none
     }
 
     private static func direction(of action: TapAction) -> Double? {
