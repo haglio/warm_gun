@@ -139,6 +139,10 @@ not alone.
   only around their own buttons too, and a tap that misses every button puts
   the controls away; on the Mac, where moving the mouse shows the controls,
   they stay as wide as ever (the owner's rulings, 2026-12-29).
+  A touch near the phone's edge can reach the app late, its start and its
+  lift together, so a press is timed by the touch's own clock and its lift
+  alone is enough to make it a tap; the phone's own gestures at the left and
+  right edges wait for the app (2026-12-30).
 - **Holding left or right plays fast**: a press of the left or right third,
   or of the left, right, A or D key, held 0.3 seconds plays the video at
   eight times its speed, doubling every two seconds held up to sixty-four

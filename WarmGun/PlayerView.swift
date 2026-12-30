@@ -377,9 +377,7 @@ private struct KeyboardShortcuts: View {
         }
         .unseen()
         .onAppear {
-            heldKeys = Platform.watchHeldKeys { action, down in
-                model.press(action, down ? .pressed : .released)
-            }
+            heldKeys = Platform.watchHeldKeys(model.press)
         }
         .onDisappear { heldKeys = nil }
     }
@@ -405,6 +403,11 @@ private struct KeyboardShortcuts: View {
 }
 
 private struct TapLayer: View {
+    private struct Pressing: Equatable {
+        let action: TapAction
+        let began: Date
+    }
+
     @EnvironmentObject private var model: AppModel
     let safe: SafeEdges
     let controlsShown: Bool
@@ -414,7 +417,7 @@ private struct TapLayer: View {
     let onCenterDoubleTap: () -> Void
     @State private var pendingCenter: Task<Void, Never>?
     @State private var touch = TouchTrack()
-    @GestureState private var pressing: TapAction?
+    @GestureState private var pressing: Pressing?
 
     var body: some View {
         GeometryReader { geometry in
@@ -435,17 +438,19 @@ private struct TapLayer: View {
                         .updating($pressing) { drag, pressing, _ in
                             guard pressing == nil else { return }
                             pressing = holdable(at: drag.startLocation, in: geometry.size)
+                                .map { Pressing(action: $0, began: drag.time) }
                         }
                         .onChanged { drag in
-                            guard let moved = touch.drag(from: ScreenPoint(drag.startLocation),
-                                                         by: ScreenSize(drag.translation),
+                            pressOnArrival(drag, in: geometry.size)
+                            guard let moved = touch.drag(by: ScreenSize(drag.translation),
                                                          zoomedIn: model.zoomedIn,
                                                          playingFast: model.fastPlay != nil) else { return }
                             dropThePress()
                             model.drag(by: moved)
                         }
                         .onEnded { drag in
-                            let phase = touch.lift(after: ScreenSize(drag.translation))
+                            pressOnArrival(drag, in: geometry.size)
+                            let phase = touch.lift(after: ScreenSize(drag.translation), at: drag.time)
                             guard let action = holdable(at: drag.startLocation, in: geometry.size) else { return }
                             onPress(action, phase)
                         }
@@ -459,9 +464,8 @@ private struct TapLayer: View {
                         }
                         .onEnded { _ in touch.endPinch() }
                 )
-                .onChange(of: pressing) { lifted, pressed in
-                    if let lifted { dropAfterAnyRelease(lifted) }
-                    if let pressed, touch.countsAsATap { onPress(pressed, .pressed) }
+                .onChange(of: pressing) { ended, _ in
+                    if let ended { dropIfTakenAway(ended) }
                 }
                 .simultaneousGesture(
                     SpatialTapGesture()
@@ -484,12 +488,20 @@ private struct TapLayer: View {
         }
     }
 
-    private func dropAfterAnyRelease(_ action: TapAction) {
-        DispatchQueue.main.async { onPress(action, .dropped) }
+    private func pressOnArrival(_ drag: DragGesture.Value, in size: CGSize) {
+        guard touch.arrives(at: ScreenPoint(drag.startLocation), when: drag.time),
+              let action = holdable(at: drag.startLocation, in: size) else { return }
+        onPress(action, .pressed)
+    }
+
+    private func dropIfTakenAway(_ press: Pressing) {
+        DispatchQueue.main.async {
+            if touch.takenAway(since: press.began) { onPress(press.action, .dropped) }
+        }
     }
 
     private func dropThePress() {
-        if let pressing { onPress(pressing, .dropped) }
+        if let pressing { onPress(pressing.action, .dropped) }
     }
 
     private func holdable(at point: CGPoint, in size: CGSize) -> TapAction? {

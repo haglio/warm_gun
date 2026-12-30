@@ -179,6 +179,7 @@ extension View {
     func claimingTheWholeScreen() -> some View {
         #if os(iOS)
         statusBarHidden(true)
+            .defersSystemGestures(on: .horizontal)
             .persistentSystemOverlays(.hidden)
         #else
         modifier(WholeScreenClaim())
@@ -277,16 +278,19 @@ struct VideoSurface: NSViewRepresentable {
 final class HeldKeys {
     #if os(macOS)
     private var monitor: Any?
+    private var pressedAt: [TapAction: TimeInterval] = [:]
 
-    init(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) {
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
-            guard let action = Self.action(of: event) else { return event }
+    init(_ onPress: @escaping @MainActor (TapAction, PressPhase) -> Void) {
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+            guard let self, let action = Self.action(of: event) else { return event }
             if event.type == .keyUp {
-                onPress(action, false)
+                let began = pressedAt.removeValue(forKey: action) ?? event.timestamp
+                onPress(action, .released(after: event.timestamp - began))
             } else if !event.modifierFlags.isDisjoint(with: [.command, .control, .option]) {
                 return event
             } else if !event.isARepeat {
-                onPress(action, true)
+                pressedAt[action] = event.timestamp
+                onPress(action, .pressed)
             }
             return nil
         }
@@ -311,10 +315,10 @@ final class HeldKeys {
 extension Platform {
     #if os(iOS)
     static let holdsKeys = false
-    @MainActor static func watchHeldKeys(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) -> HeldKeys? { nil }
+    @MainActor static func watchHeldKeys(_ onPress: @escaping @MainActor (TapAction, PressPhase) -> Void) -> HeldKeys? { nil }
     #else
     static let holdsKeys = true
-    @MainActor static func watchHeldKeys(_ onPress: @escaping @MainActor (TapAction, Bool) -> Void) -> HeldKeys? {
+    @MainActor static func watchHeldKeys(_ onPress: @escaping @MainActor (TapAction, PressPhase) -> Void) -> HeldKeys? {
         HeldKeys(onPress)
     }
     #endif

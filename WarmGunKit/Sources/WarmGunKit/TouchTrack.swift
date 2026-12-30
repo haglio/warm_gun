@@ -8,6 +8,7 @@ public struct TouchTrack: Sendable {
     private static let tapSlop = 10.0
 
     private var start: ScreenPoint?
+    private var began = Date.distantPast
     private var lifted = false
     private var use = Use.undecided
     private var moved = ScreenSize.zero
@@ -18,11 +19,14 @@ public struct TouchTrack: Sendable {
 
     public var countsAsATap: Bool { use != .dragging && use != .pinching }
 
-    public mutating func drag(from start: ScreenPoint, by whole: ScreenSize, zoomedIn: Bool, playingFast: Bool) -> ScreenSize? {
-        if lifted || start != self.start {
-            self = TouchTrack()
-            self.start = start
-        }
+    public mutating func arrives(at start: ScreenPoint, when now: Date) -> Bool {
+        guard lifted || start != self.start else { return false }
+        self = TouchTrack()
+        (self.start, began) = (start, now)
+        return true
+    }
+
+    public mutating func drag(by whole: ScreenSize, zoomedIn: Bool, playingFast: Bool) -> ScreenSize? {
         if use == .undecided {
             if playingFast {
                 use = .holding
@@ -35,9 +39,15 @@ public struct TouchTrack: Sendable {
         return ScreenSize(width: whole.width - moved.width, height: whole.height - moved.height)
     }
 
-    public mutating func lift(after whole: ScreenSize) -> PressPhase {
+    public mutating func lift(after whole: ScreenSize, at now: Date) -> PressPhase {
         lifted = true
-        return countsAsATap && !Self.isPastTheSlop(whole) ? .released : .dropped
+        return countsAsATap && !Self.isPastTheSlop(whole) ? .released(after: now.timeIntervalSince(began)) : .dropped
+    }
+
+    public mutating func takenAway(since began: Date) -> Bool {
+        guard !lifted, began == self.began else { return false }
+        lifted = true
+        return true
     }
 
     public mutating func pinch(at spot: ScreenPoint, to scale: Double) -> Double {
