@@ -68,6 +68,15 @@ struct PlayerView: View {
                                     onAnyInteraction: keepControlsAlive)
                         .transition(.opacity)
                 }
+                if showingTrash {
+                    IconButton(canUndoTrash ? "arrow.uturn.backward" : "trash.fill") {
+                        model.tap(.trash)
+                        if showingControls { keepControlsAlive() }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(ControlsOverlay.margin)
+                    .transition(.opacity)
+                }
                 if model.phase == .indexing || model.waitingFor != nil || model.buffering {
                     LoadingWheel()
                         .transition(.asymmetric(insertion: .opacity.animation(.linear(duration: 0.2).delay(0.4)),
@@ -82,8 +91,12 @@ struct PlayerView: View {
         }
         .animation(.easeOut(duration: 0.2), value: model.message)
         .animation(.easeOut(duration: 0.15), value: showingControls)
+        .animation(.easeOut(duration: 0.15), value: showingTrash)
         .claimingTheWholeScreen()
     }
+
+    private var canUndoTrash: Bool { model.trash.justSent != nil }
+    private var showingTrash: Bool { showingControls || canUndoTrash }
 
     private func revealControls() {
         showingControls = true
@@ -140,8 +153,34 @@ private struct LoadingWheel: View {
     }
 }
 
+private struct IconButton: View {
+    let systemName: String
+    let large: Bool
+    let lit: Bool
+    let litColor: Color
+    let action: () -> Void
+
+    init(_ systemName: String, large: Bool = false, lit: Bool = false,
+         litColor: Color = Color.accentColor.opacity(0.4), action: @escaping () -> Void) {
+        (self.systemName, self.large, self.lit, self.litColor, self.action) = (systemName, large, lit, litColor, action)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(large ? .title : .title3)
+                .foregroundStyle(.white)
+                .padding(large ? 18 : 13)
+                .background(lit ? litColor : Color.black.opacity(0.45), in: Circle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct ControlsOverlay: View {
     @EnvironmentObject private var model: AppModel
+    static let margin: CGFloat = 18
+
     let landscape: Bool
     let onAnyInteraction: () -> Void
 
@@ -201,19 +240,16 @@ private struct ControlsOverlay: View {
                     .frame(maxWidth: landscape ? 320 : 200, maxHeight: landscape ? 150 : 280, alignment: .bottomTrailing)
                 }
             }
-            pinned(.leading) { iconButton("backward.frame.fill") { perform(.previous) } }
-            pinned(.trailing) { iconButton("forward.frame.fill") { perform(.next) } }
-            pinned(.top) {
-                iconButton(model.trash.justSent == nil ? "trash.fill" : "arrow.uturn.backward") { perform(.trash) }
-            }
+            pinned(.leading) { IconButton("backward.frame.fill") { perform(.previous) } }
+            pinned(.trailing) { IconButton("forward.frame.fill") { perform(.next) } }
             lowEdge {
-                iconButton("lock.fill", lit: model.session.locked) { perform(.lock) }
+                IconButton("lock.fill", lit: model.session.locked) { perform(.lock) }
             }
-            iconButton(model.paused ? "play.fill" : "pause.fill", large: true) {
+            IconButton(model.paused ? "play.fill" : "pause.fill", large: true) {
                 onAnyInteraction()
                 model.togglePause()
             }
-            iconButton("mic.fill", lit: model.listening, litColor: .blue) {
+            IconButton("mic.fill", lit: model.listening, litColor: .blue) {
                 onAnyInteraction()
                 model.toggleVoice()
             }
@@ -233,7 +269,7 @@ private struct ControlsOverlay: View {
                     .offset(y: landscape ? 62 : 74)
             }
         }
-        .padding(18)
+        .padding(Self.margin)
     }
 
     private func perform(_ action: TapAction) {
@@ -308,19 +344,6 @@ private struct ControlsOverlay: View {
         .background(selected ? Color.accentColor.opacity(0.4) : Color.black.opacity(0.45), in: Capsule())
         .foregroundStyle(.white.opacity(opacity))
         .contentShape(Capsule())
-    }
-
-    private func iconButton(_ systemName: String, large: Bool = false, lit: Bool = false,
-                            litColor: Color = Color.accentColor.opacity(0.4),
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(large ? .title : .title3)
-                .foregroundStyle(.white)
-                .padding(large ? 18 : 13)
-                .background(lit ? litColor : Color.black.opacity(0.45), in: Circle())
-        }
-        .buttonStyle(.plain)
     }
 
     private func typesBinding(_ types: Set<VideoType>) -> Binding<Bool> {

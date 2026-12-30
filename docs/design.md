@@ -240,7 +240,8 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   Undo, and so are its place on the screen and its key: it plays the video
   again where it stood in the run, with the one it interrupts next, and no
   other video can be trashed there until the six seconds are up (the owner's
-  ruling, 2026-12-30). Saying "trash" always trashes. Nothing moves in pCloud,
+  ruling, 2026-12-30). Its arrow shows by itself while the controls are
+  hidden (his ruling, the same day). Saying "trash" always trashes. Nothing moves in pCloud,
   goes to the journal or leaves the phone's downloads until the six seconds
   are up or the app steps aside, so an undo has nothing to put back; the wait
   is saved with the run, and an app that ended during it makes the move at its
