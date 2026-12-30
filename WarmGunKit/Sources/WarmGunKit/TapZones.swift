@@ -28,11 +28,11 @@ public struct TapZones: Sendable {
     private let trash: ScreenArea
     private let previous: ScreenArea
     private let next: ScreenArea
-    private let controlsShown: Bool
+    private let sidesAreNarrow: Bool
 
-    public init(screen: ScreenSize, safe: SafeEdges, controlsShown: Bool) {
+    public init(screen: ScreenSize, safe: SafeEdges, controlsShown: Bool, pointerShowsControls: Bool) {
         self.screen = screen
-        self.controlsShown = controlsShown
+        sidesAreNarrow = controlsShown && !pointerShowsControls
         trash = ScreenArea(x: (screen.width - Self.trashWidth) / 2, y: 0,
                            width: Self.trashWidth, height: safe.top + Self.trashReachBelowTheSafeTop)
         let sideY = (screen.height - Self.sideHeight) / 2
@@ -47,7 +47,7 @@ public struct TapZones: Sendable {
         let inTheMiddle = spot.x >= screen.width / 3 && spot.x < screen.width * 2 / 3
         if inTheMiddle, spot.y >= screen.height * 2 / 3 { return .lock }
         if trash.contains(spot) { return .trash }
-        return controlsShown ? besideTheControls(spot) : overTheVideo(spot, inTheMiddle: inTheMiddle)
+        return sidesAreNarrow ? besideTheControls(spot) : overTheVideo(spot, inTheMiddle: inTheMiddle)
     }
 
     private func besideTheControls(_ spot: ScreenPoint) -> TapAction {

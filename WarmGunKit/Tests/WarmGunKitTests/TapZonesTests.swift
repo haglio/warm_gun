@@ -9,12 +9,12 @@ import Testing
 
     private static func upright(controlsShown: Bool) -> TapZones {
         TapZones(screen: ScreenSize(width: 390, height: 844), safe: SafeEdges(top: 59, left: 0, right: 0),
-                 controlsShown: controlsShown)
+                 controlsShown: controlsShown, pointerShowsControls: false)
     }
 
     private static func sideways(controlsShown: Bool) -> TapZones {
         TapZones(screen: ScreenSize(width: 844, height: 390), safe: SafeEdges(top: 0, left: 59, right: 59),
-                 controlsShown: controlsShown)
+                 controlsShown: controlsShown, pointerShowsControls: false)
     }
 
     @Test func theOuterThirdsAreTheNavigationHalvesOfTheScreen() {
@@ -78,6 +78,18 @@ import Testing
         }
     }
 
+    @Test func whereMovingThePointerShowsTheControlsPreviousAndNextStayWide() {
+        let mac = TapZones(screen: ScreenSize(width: 1440, height: 900), safe: .none,
+                           controlsShown: true, pointerShowsControls: true)
+        for spot in [ScreenPoint(x: 0, y: 0), ScreenPoint(x: 479, y: 899)] {
+            #expect(mac.action(at: spot) == .previous)
+        }
+        for spot in [ScreenPoint(x: 960, y: 0), ScreenPoint(x: 1439, y: 899)] {
+            #expect(mac.action(at: spot) == .next)
+        }
+        #expect(mac.action(at: ScreenPoint(x: 720, y: 450)) == .center)
+    }
+
     @Test func trashAndLockAreTheSameWithTheControlsShown() {
         for (spot, action) in [(ScreenPoint(x: 150, y: 0), TapAction.trash), (ScreenPoint(x: 239, y: 131), .trash),
                                (ScreenPoint(x: 130, y: 563), .lock), (ScreenPoint(x: 259, y: 843), .lock)] {
@@ -88,7 +100,8 @@ import Testing
 
     @Test func aScreenWithNoAreaReadsAsTheCenter() {
         for empty in [ScreenSize.zero, ScreenSize(width: -390, height: 844), ScreenSize(width: 390, height: -844)] {
-            #expect(TapZones(screen: empty, safe: .none, controlsShown: false).action(at: ScreenPoint(x: 5, y: 5)) == .center)
+            #expect(TapZones(screen: empty, safe: .none, controlsShown: false, pointerShowsControls: false)
+                .action(at: ScreenPoint(x: 5, y: 5)) == .center)
         }
     }
 }
