@@ -27,6 +27,10 @@ public struct WatchTracker: Sendable {
         suppressDeparted = true
     }
 
+    public mutating func noteUndo() {
+        self = WatchTracker()
+    }
+
     public mutating func sample(path: String, fraction: Double, now: Date) -> [(event: WatchEvent, path: String)] {
         if path == self.path { return wrapped(to: fraction) }
         let departure = departureEvent(now: now)
