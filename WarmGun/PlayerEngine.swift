@@ -16,7 +16,7 @@ final class PlayerEngine {
     private var swap = VideoSwap()
     private var front: LoadedVideo?
     private var back: LoadedVideo?
-    private(set) var playing = false
+    private var playing = true
     private var fastRate: Double?
     private var driving: Task<Void, Never>?
 
