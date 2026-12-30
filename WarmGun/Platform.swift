@@ -289,7 +289,7 @@ final class HeldKeys {
             } else if !event.modifierFlags.isDisjoint(with: [.command, .control, .option]) {
                 return event
             } else if !event.isARepeat {
-                pressedAt[action] = event.timestamp
+                pressedAt[action] = pressedAt[action] ?? event.timestamp
                 onPress(action, .pressed)
             }
             return nil
