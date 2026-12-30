@@ -223,6 +223,17 @@
     },
     {
       "screen": null,
+      "his_word": "undo (2026-12-30)",
+      "code_word": "undo",
+      "id": "undo_button",
+      "thing": "the arrow turning back that takes the trash can's place on the controls for six seconds after a video is sent to Trash, and brings it back",
+      "code_today": [
+        "undo"
+      ],
+      "status": "his_word"
+    },
+    {
+      "screen": null,
       "his_word": "loading wheel (2026-12-28)",
       "code_word": "loading wheel",
       "id": "loading_wheel",

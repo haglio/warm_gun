@@ -43,6 +43,12 @@ public struct Session: Equatable, Sendable {
         return dropped
     }
 
+    public mutating func putBack(_ path: String) {
+        locked = false
+        if !playlist.contains(path) { playlist.insert(path, at: index) }
+        playFile(path)
+    }
+
     public mutating func setLocked(_ locked: Bool) {
         self.locked = locked
     }

@@ -203,7 +203,9 @@ private struct ControlsOverlay: View {
             }
             pinned(.leading) { iconButton("backward.frame.fill") { perform(.previous) } }
             pinned(.trailing) { iconButton("forward.frame.fill") { perform(.next) } }
-            pinned(.top) { iconButton("trash.fill") { perform(.trash) } }
+            pinned(.top) {
+                iconButton(model.trash.justSent == nil ? "trash.fill" : "arrow.uturn.backward") { perform(.trash) }
+            }
             lowEdge {
                 iconButton("lock.fill", lit: model.session.locked) { perform(.lock) }
             }

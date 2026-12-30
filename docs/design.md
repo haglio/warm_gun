@@ -236,7 +236,15 @@ From Fun Time's `fun_time/command_dispatch.py` and `fun_time/lock.py`:
   `enhanced` to the same folders under `trash` through the API's
   `renamefile` ("Sent to Trash"), to wait there to be reviewed while the
   original stays where it is, so a trash on the phone is a trash everywhere. It never deletes
-  anything. One accepted divergence: `renamefile` replaces a same-named
+  anything. For six seconds after a video is sent to Trash, the Trash button is
+  Undo, and so are its place on the screen and its key: it plays the video
+  again where it stood in the run, with the one it interrupts next, and no
+  other video can be trashed there until the six seconds are up (the owner's
+  ruling, 2026-12-30). Saying "trash" always trashes. Nothing moves in pCloud,
+  goes to the journal or leaves the phone's downloads until the six seconds
+  are up or the app steps aside, so an undo has nothing to put back; the wait
+  is saved with the run, and an app that ended during it makes the move at its
+  next launch. "Unfavorited" has no undo. One accepted divergence: `renamefile` replaces a same-named
   file where the desktop's `move_to_trash` walks `__dup1`, `__dup2`…,
   harmless because stems are unique library-wide. The last video marked
   trash leaves an empty run, which says so, rather than looping a video just

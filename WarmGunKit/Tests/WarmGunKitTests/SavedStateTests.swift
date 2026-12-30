@@ -13,9 +13,9 @@ import Testing
     @Test func aRelaunchHasTheFavoritesTheTrashAndTheRunAsTheyWereSaved() throws {
         var session = Session(playlist: [Self.one, Self.two, Self.three], index: 2)
         session.setLocked(true)
-        let saved = try Self.reread(SavedState(favorites: Favorites(held: ["a/one"]), trash: [Self.two], session: session, looping: .all))
+        let saved = try Self.reread(SavedState(favorites: Favorites(held: ["a/one"]), trash: Trash([Self.two]), session: session, looping: .all))
         #expect(saved.favorites == Favorites(held: ["a/one"]))
-        #expect(saved.trash == [Self.two])
+        #expect(saved.trash == Trash([Self.two]))
         #expect(saved.session(keeping: [Self.one, Self.two, Self.three]) == session)
         #expect(saved.session(keeping: [Self.one, Self.three]).playlist == [Self.one, Self.three])
     }
@@ -24,15 +24,21 @@ import Testing
         let old = Data(#"{"favorites": {"stems": ["a/one"]}, "playlist": ["\#(Self.one)", "\#(Self.two)"], "index": 1}"#.utf8)
         let saved = try JSONDecoder().decode(SavedState.self, from: old)
         #expect(saved.favorites.held == ["a/one"])
-        #expect(saved.trash.isEmpty)
+        #expect(saved.trash == Trash())
         #expect(saved.session(keeping: [Self.one, Self.two]).current == Self.two)
         #expect(!saved.session(keeping: [Self.one, Self.two]).locked)
         #expect(saved.loopMode(orElse: .single) == .single)
     }
 
+    @Test func aRelaunchStillKnowsTheVideoWhoseMoveToTrashWasNotMadeYet() throws {
+        let trash = Trash([Self.one, Self.two], justSent: Self.two)
+        let saved = try Self.reread(SavedState(favorites: Favorites(), trash: trash, session: Session(playlist: []), looping: .all))
+        #expect(saved.trash == trash)
+    }
+
     static func relaunched(_ session: Session, looping mode: LoopMode, known: Set<String>,
                            in groups: GroupIndex) throws -> (Session, LoopMode) {
-        let saved = try reread(SavedState(favorites: Favorites(), trash: [], session: session, looping: mode))
+        let saved = try reread(SavedState(favorites: Favorites(), trash: Trash(), session: session, looping: mode))
         var restored = saved.session(keeping: known)
         let loop = restored.follow(saved.loopMode(orElse: .all), in: groups, leavingOut: [])
         return (restored, loop)
@@ -59,7 +65,7 @@ import Testing
 
     @Test func onlyAGroupsLoopIsSavedWithTheRunAndNothingOfWhichGroupItWas() throws {
         func kept(_ mode: LoopMode) throws -> [String: Any] {
-            let state = SavedState(favorites: Favorites(), trash: [], session: Session(playlist: [Self.one]), looping: mode)
+            let state = SavedState(favorites: Favorites(), trash: Trash(), session: Session(playlist: [Self.one]), looping: mode)
             return try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
         }
         #expect(try kept(.action)["loop"] as? String == "action")

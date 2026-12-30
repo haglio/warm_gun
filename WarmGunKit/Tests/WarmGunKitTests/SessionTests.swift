@@ -296,3 +296,38 @@ extension SessionTests {
         #expect(session.discard("no such video") == nil)
     }
 }
+
+extension SessionTests {
+    @Test func aVideoPutBackPlaysWithTheOneItInterruptsComingNext() {
+        var session = Session(playlist: Self.three, index: 1)
+        _ = session.discard()
+        session.putBack(Self.three[1])
+        #expect(session.playlist == Self.three)
+        #expect(session.current == Self.three[1])
+        #expect(session.staged == Self.three[2])
+    }
+}
+
+extension SessionTests {
+    @Test func aVideoPutBackIntoARunThatAlreadyHasItIsPlayedAndNotDoubled() {
+        var session = Session(playlist: Self.three)
+        session.putBack(Self.three[2])
+        #expect(session.playlist == Self.three)
+        #expect(session.current == Self.three[2])
+    }
+
+    @Test func aVideoPutBackIntoAnEmptyRunIsTheWholeRun() {
+        var session = Session(playlist: [])
+        session.putBack(Self.three[0])
+        #expect(session.playlist == [Self.three[0]])
+        #expect(session.current == Self.three[0])
+    }
+
+    @Test func puttingAVideoBackReleasesTheLockOnTheOneItInterrupts() {
+        var session = Session(playlist: Self.three)
+        _ = session.discard()
+        session.setLocked(true)
+        session.putBack(Self.three[0])
+        #expect(!session.locked)
+    }
+}
