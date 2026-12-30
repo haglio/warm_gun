@@ -962,8 +962,10 @@ final class AppModel: ObservableObject {
     private func undoTrash() {
         guard let path = trash.undo() else { return }
         undoTimer?.cancel()
-        tracker.noteDiscard()
+        tracker.noteUndo()
         trashedEmpty = false
+        if loopMode.isGroup, let current = session.current,
+           groupIndex.group(loopMode, of: path)?.contains(current) != true { setLoop(.all) }
         session.putBack(path)
         flash("Back from Trash", favorite: false)
         persistState()

@@ -107,3 +107,22 @@ extension WatchTrackerTests {
         #expect(tracker.sample(path: Self.two, fraction: 0.0, now: Self.start + 60).isEmpty)
     }
 }
+
+extension WatchTrackerTests {
+    @Test func aVideoBackFromTrashBeforeAnotherPlayedStillCountsWhenWatchedThrough() {
+        var tracker = WatchTracker()
+        _ = tracker.sample(path: Self.one, fraction: 0.1, now: Self.start)
+        tracker.noteDiscard()
+        tracker.noteUndo()
+        _ = tracker.sample(path: Self.one, fraction: 0.95, now: Self.start + 5)
+        #expect(tracker.sample(path: Self.two, fraction: 0.0, now: Self.start + 9).map(\.event) == [.completion])
+    }
+
+    @Test func theVideoAnUndoInterruptsIsNeitherSkippedNorWatched() {
+        var tracker = WatchTracker()
+        _ = tracker.sample(path: Self.one, fraction: 0.1, now: Self.start)
+        tracker.noteUserNav(now: Self.start + 1)
+        tracker.noteUndo()
+        #expect(tracker.sample(path: Self.two, fraction: 0.0, now: Self.start + 1).isEmpty)
+    }
+}
