@@ -578,14 +578,14 @@ final class AppModel: ObservableObject {
 
     func next() {
         tracker.noteUserNav(now: Date())
-        paused = false
+        if paused { togglePause() }
         session.step(1)
         sync()
     }
 
     func previous() {
         tracker.noteUserNav(now: Date())
-        paused = false
+        if paused { togglePause() }
         session.step(-1)
         sync()
     }
@@ -1084,7 +1084,6 @@ final class AppModel: ObservableObject {
             seeWhatIsOnScreen()
             return
         }
-        if !paused, onScreen, !engine.playing { engine.resume() }
         let keepingThePrevious = keepsThePrevious
         keepsThePrevious = true
         if let video = engine.loaded(current) ?? (cached.contains(current) ? downloaded(current) : nil) {

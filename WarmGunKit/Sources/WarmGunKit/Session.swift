@@ -12,10 +12,10 @@ public struct Session: Equatable, Sendable {
     }
 
     public init(restoring playlist: [String], at index: Int, locked: Bool, keeping known: Set<String>) {
-        self.init(playlist: playlist.filter(known.contains))
-        guard playlist.indices.contains(index), known.contains(playlist[index]) else { return }
-        playFile(playlist[index])
-        self.locked = locked
+        let itsVideoIsStillThere = playlist.indices.contains(index) && known.contains(playlist[index])
+        self.init(playlist: playlist, index: itsVideoIsStillThere ? index : 0)
+        self.locked = itsVideoIsStillThere && locked
+        keep(only: known)
     }
 
     public var current: String? {

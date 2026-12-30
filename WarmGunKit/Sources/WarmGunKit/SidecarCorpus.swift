@@ -50,8 +50,7 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     }
 
     public func galleryIsStale(_ listed: LibraryFile, reading gallery: GalleryRecords) -> Bool {
-        guard let galleryWritten, gallery.videos.isSubset(of: galleryRead) else { return true }
-        return listed.modified > galleryWritten
+        !gallery.videos.isSubset(of: galleryRead) || isStale(listed, keptAsWritten: galleryWritten)
     }
 
     public var namesAndGroups: VideoNamesAndGroups? { namesFile.flatMap(VideoNamesAndGroups.init(file:)) }
@@ -62,13 +61,17 @@ public struct SidecarCorpus: Codable, Equatable, Sendable {
     }
 
     public func namesAndGroupsAreStale(_ listed: LibraryFile) -> Bool {
-        namesWritten.map { listed.modified > $0 } ?? true
+        isStale(listed, keptAsWritten: namesWritten)
     }
 
     public func stale(in branch: SurveyedBranch) -> [LibraryFile] {
         branch.files.filter { file in
             guard let video = branch.index.videosByListedSidecar[file.path] else { return false }
-            return written[video].map { file.modified > $0 } ?? true
+            return isStale(file, keptAsWritten: written[video])
         }
+    }
+
+    private func isStale(_ listed: LibraryFile, keptAsWritten when: Date?) -> Bool {
+        when.map { listed.modified > $0 } ?? true
     }
 }
