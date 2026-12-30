@@ -29,7 +29,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var catalog: Catalog?
     @Published private(set) var session = Session(playlist: [])
     @Published private(set) var favorites = Favorites()
-    @Published private(set) var trash: Set<String> = []
+    @Published private(set) var trash = Trash()
     @Published private(set) var loopMode: LoopMode = .all
     @Published private(set) var trashedEmpty = false
 
@@ -47,6 +47,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var message: Message?
     @Published private(set) var paused = false
     @Published private(set) var fastPlay: FastPlayReadout?
+    private var undoTimer: Task<Void, Never>?
     private var heldPress: HeldPress?
     private var holdTimer: Task<Void, Never>?
     @Published private(set) var listening = false
@@ -144,6 +145,7 @@ final class AppModel: ObservableObject {
             fail(error)
             return
         }
+        settleTrash()
         if journalDirty { Task { await syncWithCloud() } }
         if await !holdsTheLibrary(settings.libraryPath) {
             phase = .indexing
@@ -397,7 +399,7 @@ final class AppModel: ObservableObject {
 
     private func carryNamesFromBeforeTheLibraryMoved(to paths: Set<String>) {
         let before = (trash, favorites)
-        trash = LibraryPaths.rekeyedByFileName(trash, against: paths)
+        trash.rekeyByFileName(against: paths)
         favorites.rekeyByFileName(against: Set(paths.compactMap(LibraryPaths.favoriteKey(forVideo:))))
         if before != (trash, favorites) { persistState() }
     }
@@ -478,7 +480,7 @@ final class AppModel: ObservableObject {
     private func putTheArrivalsNext() {
         let arrived = arrivals.take(latest: settings.filters.latest, looping: loopMode)
         guard !arrived.isEmpty else { return }
-        session.putNext(build(Catalog(videos: arrived), leavingOut: trash))
+        session.putNext(build(Catalog(videos: arrived), leavingOut: trash.paths))
         sync()
     }
 
@@ -511,7 +513,7 @@ final class AppModel: ObservableObject {
 
     private func followTheLoopsGroup() {
         let before = session
-        let loop = session.follow(loopMode, in: groupIndex, leavingOut: trash)
+        let loop = session.follow(loopMode, in: groupIndex, leavingOut: trash.paths)
         if loop != loopMode {
             setLoop(loop)
         } else if session != before {
@@ -534,7 +536,7 @@ final class AppModel: ObservableObject {
 
     private func rebuild(startAtTop: Bool) {
         guard let catalog else { return }
-        let playlist = build(catalog, leavingOut: trash)
+        let playlist = build(catalog, leavingOut: trash.paths)
         if playlist.isEmpty {
             trashedEmpty = !build(catalog, leavingOut: []).isEmpty
             session = Session(playlist: [])
@@ -568,7 +570,7 @@ final class AppModel: ObservableObject {
         switch action {
         case .previous: previous()
         case .next: next()
-        case .trash: videoOnScreen.map(sendToTrash)
+        case .trash: trash.justSent == nil ? videoOnScreen.map(sendToTrash) : undoTrash()
         case .lock: toggleLock()
         case .center: break
         }
@@ -937,8 +939,8 @@ final class AppModel: ObservableObject {
             if path == session.current { session.step(1) }
             flash("Unfavorited", favorite: true)
         } else {
-            trash.insert(path)
-            journal("trash", path)
+            settleTrash()
+            trash.send(path)
             if session.playlist.count <= 1 {
                 trashedEmpty = true
                 session = Session(playlist: [])
@@ -947,15 +949,40 @@ final class AppModel: ObservableObject {
             }
             keepsThePrevious = path != showing
             flash("Sent to Trash", favorite: false)
-            dropFromCache(path)
-            Task { await moveToTrashInPCloud(path) }
+            undoTimer = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Trash.undoLasts))
+                guard !Task.isCancelled else { return }
+                self?.settleTrash()
+            }
         }
         persistState()
         sync()
     }
 
+    private func undoTrash() {
+        guard let path = trash.undo() else { return }
+        undoTimer?.cancel()
+        tracker.noteDiscard()
+        trashedEmpty = false
+        session.putBack(path)
+        flash("Back from Trash", favorite: false)
+        persistState()
+        sync()
+    }
+
+    private func settleTrash() {
+        guard client != nil, let path = trash.settle() else { return }
+        undoTimer?.cancel()
+        journal("trash", path)
+        dropFromCache(path)
+        persistState()
+        Task { await moveToTrashInPCloud(path) }
+    }
+
     private func moveToTrashInPCloud(_ path: String) async {
         guard let client else { return }
+        let release = Platform.holdForBackgroundWork()
+        defer { release() }
         let library = settings.libraryPath
         for (index, move) in LibraryPaths.trashMoves(forVideo: path).enumerated() {
             do {
@@ -1201,6 +1228,7 @@ final class AppModel: ObservableObject {
         engine.pause()
         onScreen = false
         stopHearing()
+        settleTrash()
         flushState()
         Task { await syncWithCloud() }
     }
