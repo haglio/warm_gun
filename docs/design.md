@@ -135,9 +135,10 @@ not alone.
   only a small place at the top, just around its button, since it was hit in
   place of pause; the center runs from there down to lock, and brings up the
   controls. Two taps in the center pause and play. A tap beside trash does
-  nothing. While the controls are shown, previous and next are only around
-  their own buttons too, and a tap that misses every button puts the controls
-  away (the owner's rulings, 2026-12-29).
+  nothing. While the controls are shown on the phone, previous and next are
+  only around their own buttons too, and a tap that misses every button puts
+  the controls away; on the Mac, where moving the mouse shows the controls,
+  they stay as wide as ever (the owner's rulings, 2026-12-29).
 - **Holding left or right plays fast**: a press of the left or right third,
   or of the left, right, A or D key, held 0.3 seconds plays the video at
   eight times its speed, doubling every two seconds held up to sixty-four
